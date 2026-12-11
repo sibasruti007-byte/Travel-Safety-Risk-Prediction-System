@@ -35,6 +35,12 @@
    npm.cmd test
    ```
 
+## Deploying to Vercel + Neon
+
+- **Single Vercel Project (Vercel Services, Beta):** Import the repository root into Vercel; `./vercel.json` builds both `frontend` (Vite SPA) and `backend` (Express at `src/index.js`) under one origin (`/api/*` -> backend, `/*` -> frontend).
+- **Environment Variables in Vercel:** Set `DATABASE_URL` (from Neon), `JWT_SECRET`, `CRON_SECRET`, `FRONTEND_URL`, `BREVO_API_KEY`, `EMAIL_FROM_ADDRESS`, and `EMAIL_FROM_NAME`.
+- **Database Schema:** Run `npm.cmd --prefix backend exec prisma db push` and `npm.cmd --prefix backend run seed` against your Neon `DATABASE_URL`.
+
 ## Seeded Demo Accounts (Created by `seed.js`)
 - **Demo Traveler:** `traveler@demo.safeway.dev` / `DemoTraveler123!`
 - **Demo Admin:** `admin@demo.safeway.dev` / `DemoAdmin123!`

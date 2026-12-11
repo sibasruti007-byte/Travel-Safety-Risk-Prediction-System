@@ -22,11 +22,8 @@ export function loadEnv(rawEnv = process.env) {
     throw new Error(`Invalid environment configuration: ${details}`);
   }
   const config = parsed.data;
-  if (
-    config.NODE_ENV === 'production' &&
-    (config.JWT_SECRET.startsWith('dev-') || !config.DATABASE_URL)
-  ) {
-    throw new Error('Production environment requires DATABASE_URL and a strong JWT_SECRET.');
+  if (config.NODE_ENV === 'production' && config.JWT_SECRET.startsWith('dev-')) {
+    throw new Error('Production environment requires a strong JWT_SECRET.');
   }
   return config;
 }

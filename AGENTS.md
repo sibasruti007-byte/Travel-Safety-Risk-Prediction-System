@@ -6,7 +6,7 @@
 - **Database:** PostgreSQL (Neon) with Prisma ORM
 - **Auth:** JWT in `httpOnly` cookies, `bcrypt`, roles `TRAVELER` and `ADMIN`
 - **Email:** Brevo HTTP API (`POST https://api.brevo.com/v3/smtp/email`) — never SMTP
-- **Deployment:** Vercel (frontend), Render (API), Neon (PostgreSQL)
+- **Deployment:** Vercel (frontend + Express API), Neon (PostgreSQL)
 
 ## Windows PowerShell Note
 If PowerShell blocks `npm` (`npm.ps1` execution policy), run `npm.cmd` and `npx.cmd` (or run from Command Prompt / VS Code Tasks).
