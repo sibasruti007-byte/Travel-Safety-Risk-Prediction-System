@@ -251,7 +251,7 @@ export function LandingPage() {
     <div className="bg-[#F7F9F8] dark:bg-[#111827] text-[#14213D] dark:text-slate-100">
       {/* HERO */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-14 lg:pt-14 lg:pb-16">
-        <div className="grid grid-cols-1 lg:grid-cols-[380px_1fr] gap-8 lg:gap-10 items-start">
+        <div className="grid grid-cols-1 xl:grid-cols-[360px_1fr] gap-8 xl:gap-10 items-start">
           {/* Left column: Headline, plain sentence, destination search */}
           <div className="space-y-6">
             <div className="inline-flex items-center gap-2 border-l-4 border-[#FFC629] pl-3">
@@ -307,7 +307,7 @@ export function LandingPage() {
 
               {/* Desktop table header */}
               <div
-                className="hidden md:grid md:grid-cols-[150px_repeat(5,minmax(0,1fr))] gap-3 px-4 py-2.5 border-b border-slate-300 dark:border-slate-700 text-[11px] font-extrabold uppercase tracking-wider text-[#4A5568] dark:text-slate-300 bg-[#F7F9F8] dark:bg-[#151e2e]"
+                className="hidden md:grid md:grid-cols-[minmax(140px,1.25fr)_repeat(5,minmax(96px,1fr))] gap-2 xl:gap-3 px-4 py-2.5 border-b border-slate-300 dark:border-slate-700 text-[11px] font-extrabold uppercase tracking-wider text-[#4A5568] dark:text-slate-300 bg-[#F7F9F8] dark:bg-[#151e2e]"
                 aria-hidden="true"
               >
                 <div>Destination</div>
@@ -333,7 +333,7 @@ export function LandingPage() {
                       className="block px-4 py-3.5 hover:bg-[#EDF2F5] dark:hover:bg-[#232f44] transition-colors focus:outline-none focus:bg-[#EDF2F5] dark:focus:bg-[#232f44]"
                     >
                       {/* Desktop layout */}
-                      <div className="hidden md:grid md:grid-cols-[150px_repeat(5,minmax(0,1fr))] gap-3 items-center">
+                      <div className="hidden md:grid md:grid-cols-[minmax(140px,1.25fr)_repeat(5,minmax(96px,1fr))] gap-2 xl:gap-3 items-center">
                         <div className="min-w-0">
                           <div className="flex items-center gap-2">
                             <span className="px-1.5 py-0.5 rounded-[4px] bg-[#14213D] text-[#FFC629] text-[11px] font-extrabold tracking-wider shrink-0">
@@ -349,19 +349,19 @@ export function LandingPage() {
                         </div>
 
                         <div>
-                          <RiskBadge level={row.weather} size="sm" />
+                          <RiskBadge level={row.weather} size="sm" className="w-full justify-start" />
                         </div>
                         <div>
-                          <RiskBadge level={row.disasters} size="sm" />
+                          <RiskBadge level={row.disasters} size="sm" className="w-full justify-start" />
                         </div>
                         <div>
-                          <RiskBadge level={row.health} size="sm" />
+                          <RiskBadge level={row.health} size="sm" className="w-full justify-start" />
                         </div>
                         <div>
-                          <RiskBadge level={row.political} size="sm" />
+                          <RiskBadge level={row.political} size="sm" className="w-full justify-start" />
                         </div>
                         <div className="flex flex-col items-end gap-0.5">
-                          <RiskBadge level={row.overall} size="sm" />
+                          <RiskBadge level={row.overall} size="sm" className="w-full justify-center" />
                           {row.overallScore !== null && (
                             <span className="text-[11px] font-bold text-[#4A5568] dark:text-slate-300">
                               {row.overallScore}/100
@@ -402,7 +402,7 @@ export function LandingPage() {
                               Weather
                             </dt>
                             <dd>
-                              <RiskBadge level={row.weather} size="sm" />
+                              <RiskBadge level={row.weather} size="sm" className="w-full justify-start" />
                             </dd>
                           </div>
                           <div className="space-y-1">
@@ -410,7 +410,7 @@ export function LandingPage() {
                               Disasters
                             </dt>
                             <dd>
-                              <RiskBadge level={row.disasters} size="sm" />
+                              <RiskBadge level={row.disasters} size="sm" className="w-full justify-start" />
                             </dd>
                           </div>
                           <div className="space-y-1">
@@ -418,7 +418,7 @@ export function LandingPage() {
                               Health
                             </dt>
                             <dd>
-                              <RiskBadge level={row.health} size="sm" />
+                              <RiskBadge level={row.health} size="sm" className="w-full justify-start" />
                             </dd>
                           </div>
                           <div className="space-y-1">
@@ -426,7 +426,7 @@ export function LandingPage() {
                               Political
                             </dt>
                             <dd>
-                              <RiskBadge level={row.political} size="sm" />
+                              <RiskBadge level={row.political} size="sm" className="w-full justify-start" />
                             </dd>
                           </div>
                         </dl>

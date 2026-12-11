@@ -27,18 +27,21 @@ const LEVEL_STYLES = {
   },
 };
 
-export function RiskBadge({ level = 'UNKNOWN', labelOverride, size = 'md' }) {
+export function RiskBadge({ level = 'UNKNOWN', labelOverride, size = 'md', className = '' }) {
   const normalized = LEVEL_STYLES[level] ? level : 'UNKNOWN';
   const { label, Icon, classes } = LEVEL_STYLES[normalized];
   const displayLabel = labelOverride || label;
+  const allowWrap = normalized === 'UNKNOWN' || displayLabel.length > 10;
   const sizeClass =
     size === 'sm'
-      ? 'px-2 py-1 text-[11px] leading-[1.2] gap-1.5'
-      : 'px-2.5 py-1 text-xs sm:text-sm leading-tight gap-1.5';
+      ? 'px-2.5 py-1.5 text-xs leading-none gap-1.5 min-h-[30px]'
+      : 'px-3 py-1.5 text-xs sm:text-sm leading-tight gap-1.5';
 
   return (
     <span
-      className={`inline-flex items-center font-bold rounded-[4px] border text-left max-w-full ${sizeClass} ${classes}`}
+      className={`inline-flex items-center font-bold rounded-[4px] border text-left max-w-full ${
+        allowWrap ? 'leading-tight' : 'whitespace-nowrap'
+      } ${sizeClass} ${classes} ${className}`}
       aria-label={`Risk level: ${displayLabel}`}
     >
       <Icon className={size === 'sm' ? 'w-3.5 h-3.5 shrink-0' : 'w-4 h-4 shrink-0'} aria-hidden="true" />
