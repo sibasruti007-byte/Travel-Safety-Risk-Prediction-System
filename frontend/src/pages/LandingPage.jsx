@@ -172,7 +172,6 @@ export function LandingPage() {
   const navigate = useNavigate();
   const [heroQuery, setHeroQuery] = useState('');
   const [heroSuggestions, setHeroSuggestions] = useState([]);
-  const [closingQuery, setClosingQuery] = useState('');
   const [boardRows, setBoardRows] = useState(DEFAULT_BOARD_ROWS);
   const [boardStatus, setBoardStatus] = useState('loading');
   const [lastSyncedAt, setLastSyncedAt] = useState(null);
@@ -548,27 +547,15 @@ export function LandingPage() {
         </div>
       </section>
 
-      {/* ADVISORY DISCLAIMER + CLOSING SEARCH BAR */}
-      <section className="border-t border-slate-300 dark:border-slate-700 bg-white dark:bg-[#1a2333] py-12">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+      {/* ADVISORY DISCLAIMER */}
+      <section className="border-t border-slate-300 dark:border-slate-700 bg-white dark:bg-[#1a2333] py-10">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="border-l-4 border-[#FFC629] bg-[#F7F9F8] dark:bg-[#111827] border border-slate-300 dark:border-slate-700 rounded-[4px] p-4 sm:p-5">
             <p className="text-sm text-[#14213D] dark:text-slate-200 leading-relaxed">
               <strong>Advisory Disclaimer:</strong> Information on SafeWay is advisory only and uses documented rules
               with public feeds and weather forecasts. Always verify entry requirements, local conditions, and emergency
               guidance with official government authorities before traveling.
             </p>
-          </div>
-
-          <div className="space-y-4">
-            <h2 className="text-2xl font-extrabold text-[#14213D] dark:text-white">
-              Check your destination before departure
-            </h2>
-            <DestinationSearchForm
-              idPrefix="closing"
-              query={closingQuery}
-              onChange={setClosingQuery}
-              onSubmit={handleSearchSubmit(closingQuery)}
-            />
           </div>
         </div>
       </section>

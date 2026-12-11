@@ -53,7 +53,7 @@ describe('Frontend Components & Landing Page', () => {
     await waitFor(() => {
       expect(screen.getByRole('heading', { name: /know the risks before you go/i })).toBeInTheDocument();
     });
-    expect(screen.getAllByRole('button', { name: /check risks/i })).toHaveLength(2);
+    expect(screen.getAllByRole('button', { name: /check risks/i })).toHaveLength(1);
     expect(screen.getByText(/destination risk departures/i)).toBeInTheDocument();
     expect(screen.getAllByText('Not available yet').length).toBeGreaterThan(0);
     expect(screen.getByText('Example')).toBeInTheDocument();
