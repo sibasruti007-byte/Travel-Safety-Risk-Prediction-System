@@ -95,12 +95,16 @@ describe('Frontend Components & Landing Page', () => {
       </ThemeProvider>
     );
 
-    const toolsBtn = screen.getByRole('button', { name: /safeway quick tools/i });
+    const toolsBtn = await screen.findByRole('button', { name: /safeway quick tools/i });
     fireEvent.click(toolsBtn);
-    expect(screen.getByRole('menu', { name: /safeway tools launcher/i })).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByRole('menu', { name: /safeway tools launcher/i })).toBeInTheDocument();
+    });
 
     const accountBtn = screen.getByRole('button', { name: /open login and account menu/i });
     fireEvent.click(accountBtn);
-    expect(screen.getByRole('dialog', { name: /account panel/i })).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByRole('dialog', { name: /account panel/i })).toBeInTheDocument();
+    });
   });
 });
