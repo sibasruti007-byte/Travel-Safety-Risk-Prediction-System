@@ -196,4 +196,22 @@ describe('Phase 1 Auth & RBAC API', () => {
     expect(res.body.status).toBe('ok');
     expect(res.body.database).toBe('connected');
   });
+
+  it('returns 503 with clear message without leaking Prisma internals when DATABASE_URL is missing', async () => {
+    const unconfiguredApp = createApp({
+      db,
+      config: { ...testConfig, DATABASE_URL: '' },
+      emailService: { sendPasswordResetEmail: vi.fn() },
+    });
+
+    const res = await request(unconfiguredApp).post('/api/auth/login').send({
+      email: 'admin@demo.safeway.dev',
+      password: 'DemoAdmin123!',
+    });
+
+    expect(res.status).toBe(503);
+    expect(res.body.code).toBe('DB_UNCONFIGURED');
+    expect(res.body.error).not.toContain('prisma.user.findUnique');
+    expect(res.body.error).toContain('DATABASE_URL');
+  });
 });

@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { UserPlus } from 'lucide-react';
+import { AlertTriangle, UserPlus } from 'lucide-react';
+import { apiFetch } from '../api/client.js';
 import { useAuth } from '../context/AuthContext.jsx';
 
 export function RegisterPage() {
@@ -10,7 +11,22 @@ export function RegisterPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [dbStatus, setDbStatus] = useState('checking');
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    apiFetch('/api/health')
+      .then((data) => {
+        if (active) setDbStatus(data.database || 'connected');
+      })
+      .catch(() => {
+        if (active) setDbStatus('error');
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -35,6 +51,23 @@ export function RegisterPage() {
             Track destinations, plan trips, and receive verified travel risk alerts.
           </p>
         </div>
+
+        {(dbStatus === 'unconfigured' || dbStatus === 'error') && (
+          <div
+            role="status"
+            className="flex items-start gap-2.5 p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-800 text-xs sm:text-sm text-amber-950 dark:text-amber-100"
+          >
+            <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" aria-hidden="true" />
+            <div className="space-y-1">
+              <p className="font-semibold">PostgreSQL database not connected yet</p>
+              <p>
+                Add <code className="font-mono">DATABASE_URL</code> (from Neon) in{' '}
+                <code className="font-mono">backend/.env</code> and run{' '}
+                <code className="font-mono">prisma db push</code> to enable account registration.
+              </p>
+            </div>
+          </div>
+        )}
 
         {error && (
           <div

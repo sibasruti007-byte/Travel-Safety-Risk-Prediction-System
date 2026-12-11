@@ -78,6 +78,18 @@ export function createApp({
     });
   });
 
+  app.use('/api/auth', (req, res, next) => {
+    const dbRequiredPaths = ['/register', '/login', '/me', '/forgot-password', '/reset-password'];
+    if (dbRequiredPaths.includes(req.path) && !config.DATABASE_URL) {
+      return res.status(503).json({
+        error:
+          'Database is not configured yet. Add DATABASE_URL in backend/.env, run prisma db push, and seed demo accounts.',
+        code: 'DB_UNCONFIGURED',
+      });
+    }
+    return next();
+  });
+
   app.use(
     '/api/auth',
     createAuthRouter({
@@ -96,6 +108,17 @@ export function createApp({
   app.use((err, _req, res, _next) => {
     if (err.message === 'Origin not allowed by CORS') {
       return res.status(403).json({ error: err.message });
+    }
+    const isDbError =
+      err?.name === 'PrismaClientInitializationError' ||
+      ['P1001', 'P1002', 'P1003', 'P1012'].includes(err?.errorCode) ||
+      /Environment variable not found:\s*DATABASE_URL/i.test(err?.message || '');
+    if (isDbError) {
+      return res.status(503).json({
+        error:
+          'Database connection is unavailable or unconfigured. Verify DATABASE_URL in backend/.env and run prisma db push.',
+        code: 'DB_UNAVAILABLE',
+      });
     }
     const status = err.status || 500;
     const message = config.NODE_ENV === 'production' && status === 500
