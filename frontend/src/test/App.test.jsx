@@ -1,6 +1,7 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { Navbar } from '../components/Navbar.jsx';
 import { RiskBadge } from '../components/RiskBadge.jsx';
 import { AuthProvider } from '../context/AuthContext.jsx';
 import { ThemeProvider } from '../context/ThemeContext.jsx';
@@ -76,10 +77,30 @@ describe('Frontend Components & Landing Page', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByRole('heading', { name: /sign in to safeway/i })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: /^sign in$/i })).toBeInTheDocument();
     });
     expect(screen.getByRole('button', { name: /demo traveler/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /demo admin/i })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /forgot password/i })).toBeInTheDocument();
+  });
+
+  it('opens quick tools launcher and circular account menu from Navbar', async () => {
+    render(
+      <ThemeProvider>
+        <AuthProvider>
+          <MemoryRouter>
+            <Navbar />
+          </MemoryRouter>
+        </AuthProvider>
+      </ThemeProvider>
+    );
+
+    const toolsBtn = screen.getByRole('button', { name: /safeway quick tools/i });
+    fireEvent.click(toolsBtn);
+    expect(screen.getByRole('menu', { name: /safeway tools launcher/i })).toBeInTheDocument();
+
+    const accountBtn = screen.getByRole('button', { name: /open login and account menu/i });
+    fireEvent.click(accountBtn);
+    expect(screen.getByRole('dialog', { name: /account panel/i })).toBeInTheDocument();
   });
 });

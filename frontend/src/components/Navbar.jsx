@@ -1,20 +1,74 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { LogOut, Menu, Moon, PlaneTakeoff, ShieldAlert, Sun, X } from 'lucide-react';
+import {
+  Compass,
+  LayoutDashboard,
+  LogIn,
+  LogOut,
+  Menu,
+  Moon,
+  PlaneTakeoff,
+  Search,
+  ShieldAlert,
+  Sun,
+  UserPlus,
+  X,
+} from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useTheme } from '../context/ThemeContext.jsx';
+
+function NineDotsIcon() {
+  return (
+    <svg className="w-4 h-4" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+      <circle cx="3" cy="3" r="1.4" />
+      <circle cx="8" cy="3" r="1.4" />
+      <circle cx="13" cy="3" r="1.4" />
+      <circle cx="3" cy="8" r="1.4" />
+      <circle cx="8" cy="8" r="1.4" />
+      <circle cx="13" cy="8" r="1.4" />
+      <circle cx="3" cy="13" r="1.4" />
+      <circle cx="8" cy="13" r="1.4" />
+      <circle cx="13" cy="13" r="1.4" />
+    </svg>
+  );
+}
 
 export function Navbar() {
   const { user, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [activePopover, setActivePopover] = useState(null); // 'apps' | 'account' | null
+  const popoverRef = useRef(null);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    const handleOutside = (e) => {
+      if (popoverRef.current && !popoverRef.current.contains(e.target)) {
+        setActivePopover(null);
+      }
+    };
+    const handleEsc = (e) => {
+      if (e.key === 'Escape') {
+        setActivePopover(null);
+        setMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('keydown', handleEsc);
+    };
+  }, []);
 
   const handleLogout = async () => {
     await logout();
+    setActivePopover(null);
     setMenuOpen(false);
     navigate('/');
   };
+
+  const avatarInitial = user?.name ? user.name.trim().charAt(0).toUpperCase() : 'S';
 
   return (
     <header className="sticky top-0 z-40 border-b-2 border-[#14213D] dark:border-slate-700 bg-white dark:bg-[#111827]">
@@ -39,6 +93,9 @@ export function Navbar() {
           <a href="/#risk-sources" className="hover:text-[#1D5FBF] dark:hover:text-blue-400 transition-colors">
             Risk sources
           </a>
+          <Link to="/search" className="hover:text-[#1D5FBF] dark:hover:text-blue-400 transition-colors">
+            Search
+          </Link>
           {user && (
             <Link to="/dashboard" className="hover:text-[#1D5FBF] dark:hover:text-blue-400 transition-colors">
               Dashboard
@@ -52,44 +109,184 @@ export function Navbar() {
           )}
         </div>
 
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div ref={popoverRef} className="relative flex items-center gap-2 sm:gap-2.5">
           <button
             type="button"
             onClick={toggleTheme}
             aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-            className="p-2 rounded-[4px] border border-slate-300 dark:border-slate-700 text-[#14213D] dark:text-slate-200 hover:bg-[#EDF2F5] dark:hover:bg-slate-800 transition-colors"
+            className="p-2 rounded-[4px] border border-slate-300 dark:border-slate-700 text-[#14213D] dark:text-slate-200 hover:bg-[#EDF2F5] dark:hover:bg-slate-800"
           >
             {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
           </button>
 
-          {!user ? (
-            <div className="hidden md:flex items-center gap-2">
-              <Link
-                to="/login"
-                className="px-3.5 py-2 rounded-[4px] text-sm font-semibold text-[#14213D] dark:text-slate-200 border border-transparent hover:border-slate-300 dark:hover:border-slate-600 hover:bg-[#EDF2F5] dark:hover:bg-slate-800 transition-all duration-150"
-              >
-                Login
-              </Link>
-              <Link
-                to="/register"
-                className="px-4 py-2 rounded-[4px] text-sm font-bold bg-[#FFC629] hover:bg-[#eab31c] text-[#14213D] border border-[#14213D] hover:-translate-y-[1px] motion-reduce:hover:translate-y-0 transition-all duration-150"
-              >
-                Get started
-              </Link>
+          {/* 3x3 App Launcher Grid Button */}
+          <button
+            type="button"
+            onClick={() => setActivePopover((prev) => (prev === 'apps' ? null : 'apps'))}
+            aria-label="SafeWay quick tools"
+            aria-expanded={activePopover === 'apps'}
+            className="w-9 h-9 inline-flex items-center justify-center rounded-full text-[#4A5568] dark:text-slate-200 hover:bg-[#EDF2F5] dark:hover:bg-slate-800 border border-transparent hover:border-slate-300 dark:hover:border-slate-600"
+          >
+            <NineDotsIcon />
+          </button>
+
+          {/* Circular Initial Account Avatar Button */}
+          <button
+            type="button"
+            onClick={() => setActivePopover((prev) => (prev === 'account' ? null : 'account'))}
+            aria-label={user ? `Account menu for ${user.name}` : 'Open login and account menu'}
+            aria-expanded={activePopover === 'account'}
+            className="w-9 h-9 inline-flex items-center justify-center rounded-full bg-[#4A5568] dark:bg-slate-600 hover:bg-[#14213D] dark:hover:bg-slate-500 text-white font-extrabold text-sm border-2 border-[#14213D] dark:border-slate-400"
+          >
+            {avatarInitial}
+          </button>
+
+          {/* 3x3 Quick Apps Popover */}
+          {activePopover === 'apps' && (
+            <div
+              role="menu"
+              aria-label="SafeWay tools launcher"
+              className="absolute right-0 top-12 w-72 rounded-[4px] border-2 border-[#14213D] dark:border-slate-600 bg-white dark:bg-[#1a2333] p-3 z-50"
+            >
+              <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#4A5568] dark:text-slate-400 pb-2 mb-2 border-b border-slate-200 dark:border-slate-700">
+                Quick Navigation
+              </div>
+              <div className="grid grid-cols-3 gap-2 text-center text-xs font-bold">
+                <Link
+                  to="/"
+                  onClick={() => setActivePopover(null)}
+                  className="p-2.5 rounded-[4px] hover:bg-[#EDF2F5] dark:hover:bg-[#232f44] flex flex-col items-center gap-1.5"
+                >
+                  <PlaneTakeoff className="w-4 h-4 text-[#1D5FBF] dark:text-blue-400" aria-hidden="true" />
+                  <span>Board</span>
+                </Link>
+                <Link
+                  to="/search"
+                  onClick={() => setActivePopover(null)}
+                  className="p-2.5 rounded-[4px] hover:bg-[#EDF2F5] dark:hover:bg-[#232f44] flex flex-col items-center gap-1.5"
+                >
+                  <Search className="w-4 h-4 text-[#1D5FBF] dark:text-blue-400" aria-hidden="true" />
+                  <span>Search</span>
+                </Link>
+                <Link
+                  to="/destinations/tokyo-japan"
+                  onClick={() => setActivePopover(null)}
+                  className="p-2.5 rounded-[4px] hover:bg-[#EDF2F5] dark:hover:bg-[#232f44] flex flex-col items-center gap-1.5"
+                >
+                  <Compass className="w-4 h-4 text-[#1D5FBF] dark:text-blue-400" aria-hidden="true" />
+                  <span>Tokyo</span>
+                </Link>
+                <Link
+                  to={user ? '/dashboard' : '/login'}
+                  onClick={() => setActivePopover(null)}
+                  className="p-2.5 rounded-[4px] hover:bg-[#EDF2F5] dark:hover:bg-[#232f44] flex flex-col items-center gap-1.5"
+                >
+                  <LayoutDashboard className="w-4 h-4 text-[#1D5FBF] dark:text-blue-400" aria-hidden="true" />
+                  <span>Workspace</span>
+                </Link>
+                <Link
+                  to="/login"
+                  onClick={() => setActivePopover(null)}
+                  className="p-2.5 rounded-[4px] hover:bg-[#EDF2F5] dark:hover:bg-[#232f44] flex flex-col items-center gap-1.5"
+                >
+                  <LogIn className="w-4 h-4 text-[#1D5FBF] dark:text-blue-400" aria-hidden="true" />
+                  <span>Sign in</span>
+                </Link>
+                <Link
+                  to="/register"
+                  onClick={() => setActivePopover(null)}
+                  className="p-2.5 rounded-[4px] hover:bg-[#EDF2F5] dark:hover:bg-[#232f44] flex flex-col items-center gap-1.5"
+                >
+                  <UserPlus className="w-4 h-4 text-[#1D5FBF] dark:text-blue-400" aria-hidden="true" />
+                  <span>Register</span>
+                </Link>
+              </div>
             </div>
-          ) : (
-            <div className="hidden md:flex items-center gap-2">
-              <span className="text-xs px-2.5 py-1 rounded-[4px] border border-slate-300 dark:border-slate-700 bg-[#EDF2F5] dark:bg-slate-800 text-[#14213D] dark:text-slate-200 font-semibold">
-                {user.name} · {user.role}
-              </span>
-              <button
-                type="button"
-                onClick={handleLogout}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-[4px] text-sm font-semibold border border-slate-300 dark:border-slate-700 hover:bg-[#EDF2F5] dark:hover:bg-slate-800 transition-colors"
-              >
-                <LogOut className="w-4 h-4" aria-hidden="true" />
-                Logout
-              </button>
+          )}
+
+          {/* Account Avatar Popover */}
+          {activePopover === 'account' && (
+            <div
+              role="dialog"
+              aria-label="Account panel"
+              className="absolute right-0 top-12 w-72 sm:w-80 rounded-[4px] border-2 border-[#14213D] dark:border-slate-600 bg-white dark:bg-[#1a2333] p-4 z-50 space-y-4"
+            >
+              {user ? (
+                <>
+                  <div className="flex items-center gap-3 pb-3 border-b border-slate-200 dark:border-slate-700">
+                    <span className="w-11 h-11 rounded-full bg-[#14213D] text-[#FFC629] font-extrabold text-lg inline-flex items-center justify-center shrink-0">
+                      {avatarInitial}
+                    </span>
+                    <div className="min-w-0">
+                      <div className="font-extrabold text-sm text-[#14213D] dark:text-white truncate">
+                        {user.name}
+                      </div>
+                      <div className="text-xs text-[#4A5568] dark:text-slate-300 truncate">{user.email}</div>
+                      <span className="inline-block mt-1 px-1.5 py-0.5 rounded-[4px] bg-[#EDF2F5] dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-[10px] font-extrabold uppercase">
+                        {user.role}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Link
+                      to="/dashboard"
+                      onClick={() => setActivePopover(null)}
+                      className="block w-full text-center px-4 py-2 rounded-[4px] bg-[#FFC629] hover:bg-[#eab31c] text-[#14213D] border border-[#14213D] font-bold text-sm"
+                    >
+                      Open Traveler Workspace
+                    </Link>
+                    {user.role === 'ADMIN' && (
+                      <Link
+                        to="/admin"
+                        onClick={() => setActivePopover(null)}
+                        className="block w-full text-center px-4 py-2 rounded-[4px] border border-slate-300 dark:border-slate-600 hover:bg-[#EDF2F5] dark:hover:bg-[#232f44] font-bold text-sm"
+                      >
+                        Admin Control Panel
+                      </Link>
+                    )}
+                    <button
+                      type="button"
+                      onClick={handleLogout}
+                      className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-[4px] border border-slate-300 dark:border-slate-600 hover:bg-[#EDF2F5] dark:hover:bg-[#232f44] text-sm font-bold"
+                    >
+                      <LogOut className="w-4 h-4" aria-hidden="true" />
+                      Sign out
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="flex items-center gap-3 pb-3 border-b border-slate-200 dark:border-slate-700">
+                    <span className="w-11 h-11 rounded-full bg-[#4A5568] text-white font-extrabold text-lg inline-flex items-center justify-center shrink-0">
+                      S
+                    </span>
+                    <div>
+                      <div className="font-extrabold text-sm text-[#14213D] dark:text-white">SafeWay Account</div>
+                      <div className="text-xs text-[#4A5568] dark:text-slate-300">
+                        Sign in to manage trips and risk alerts
+                      </div>
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Link
+                      to="/login"
+                      onClick={() => setActivePopover(null)}
+                      className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-[4px] bg-[#FFC629] hover:bg-[#eab31c] text-[#14213D] border border-[#14213D] font-extrabold text-sm"
+                    >
+                      <LogIn className="w-4 h-4" aria-hidden="true" />
+                      Sign in
+                    </Link>
+                    <Link
+                      to="/register"
+                      onClick={() => setActivePopover(null)}
+                      className="w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-[4px] border border-slate-300 dark:border-slate-600 hover:bg-[#EDF2F5] dark:hover:bg-[#232f44] text-sm font-bold"
+                    >
+                      <UserPlus className="w-4 h-4" aria-hidden="true" />
+                      Create account
+                    </Link>
+                  </div>
+                </>
+              )}
             </div>
           )}
 
@@ -121,6 +318,13 @@ export function Navbar() {
           >
             Risk sources
           </a>
+          <Link
+            to="/search"
+            onClick={() => setMenuOpen(false)}
+            className="block py-1.5 text-sm font-semibold text-[#14213D] dark:text-slate-200"
+          >
+            Search destinations
+          </Link>
           {!user ? (
             <div className="pt-2 flex flex-col gap-2">
               <Link
@@ -128,14 +332,14 @@ export function Navbar() {
                 onClick={() => setMenuOpen(false)}
                 className="w-full text-center px-4 py-2 rounded-[4px] border border-slate-300 dark:border-slate-700 text-sm font-semibold"
               >
-                Login
+                Sign in
               </Link>
               <Link
                 to="/register"
                 onClick={() => setMenuOpen(false)}
                 className="w-full text-center px-4 py-2 rounded-[4px] bg-[#FFC629] text-[#14213D] border border-[#14213D] text-sm font-bold"
               >
-                Get started
+                Create account
               </Link>
             </div>
           ) : (
@@ -152,7 +356,7 @@ export function Navbar() {
                 onClick={handleLogout}
                 className="w-full text-left py-1.5 text-sm font-semibold text-rose-700 dark:text-rose-400"
               >
-                Logout
+                Sign out
               </button>
             </div>
           )}

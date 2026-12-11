@@ -44,9 +44,12 @@ export function RegisterPage() {
 
   return (
     <div className="max-w-md mx-auto px-4 py-12">
-      <div className="rounded-[4px] bg-white dark:bg-[#1a2333] border border-slate-300 dark:border-slate-700 p-6 sm:p-8 space-y-6">
-        <div className="space-y-1 border-l-4 border-[#FFC629] pl-3">
-          <h1 className="text-2xl font-extrabold text-[#14213D] dark:text-white">Create your account</h1>
+      <div className="rounded-[4px] bg-white dark:bg-[#1a2333] border-2 border-[#14213D] dark:border-slate-600 p-6 sm:p-8 space-y-6">
+        <div className="flex flex-col items-center text-center space-y-2">
+          <span className="w-12 h-12 rounded-full bg-[#4A5568] dark:bg-slate-600 text-white font-extrabold text-xl inline-flex items-center justify-center border-2 border-[#14213D] dark:border-slate-400">
+            S
+          </span>
+          <h1 className="text-2xl font-extrabold text-[#14213D] dark:text-white">Create your SafeWay Account</h1>
           <p className="text-sm text-[#4A5568] dark:text-slate-300">
             Track destinations, plan trips, and receive verified travel risk alerts.
           </p>
