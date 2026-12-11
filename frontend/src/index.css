@@ -44,4 +44,24 @@
   h1, h2, h3, h4, .font-heading {
     font-family: 'Overpass', system-ui, -apple-system, sans-serif;
   }
+
+  button,
+  [role="button"] {
+    cursor: pointer;
+    transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 150ms ease;
+  }
+
+  button:not(:disabled):hover {
+    transform: translateY(-1px);
+  }
+
+  button:not(:disabled):active {
+    transform: translateY(0);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    button:not(:disabled):hover {
+      transform: none;
+    }
+  }
 }

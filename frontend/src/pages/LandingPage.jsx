@@ -102,6 +102,89 @@ const CATEGORY_SOURCES = [
   },
 ];
 
+function buildCellInfo(dest) {
+  const factors = Array.isArray(dest.snapshot?.factors) ? dest.snapshot.factors : [];
+  const byCat = Object.fromEntries(factors.map((f) => [f.category, f]));
+  const overallScore = dest.snapshot?.overallScore ?? null;
+  const completeness = dest.snapshot?.dataCompleteness ?? 0;
+
+  return {
+    weather: {
+      title: 'Weather & Forecast',
+      score: dest.snapshot?.weatherScore ?? byCat.WEATHER?.score ?? null,
+      reason: byCat.WEATHER?.reason || 'Weather forecast data is not available yet.',
+      sourceName: byCat.WEATHER?.sourceName || 'Open-Meteo Weather & Forecast',
+    },
+    disasters: {
+      title: 'Natural Disasters',
+      score: dest.snapshot?.disasterScore ?? byCat.DISASTER?.score ?? null,
+      reason: byCat.DISASTER?.reason || 'Disaster and earthquake feed data is not available yet.',
+      sourceName: byCat.DISASTER?.sourceName || 'GDACS & USGS Earthquakes',
+    },
+    health: {
+      title: 'Health Outbreaks',
+      score: dest.snapshot?.healthScore ?? byCat.HEALTH?.score ?? null,
+      reason: byCat.HEALTH?.reason || 'Health outbreak feed data is not available yet.',
+      sourceName: byCat.HEALTH?.sourceName || 'WHO Disease Outbreak News',
+    },
+    political: {
+      title: 'Political & Safety',
+      score: dest.snapshot?.politicalScore ?? byCat.POLITICAL?.score ?? null,
+      reason: byCat.POLITICAL?.reason || 'Official government advisory data is not available yet.',
+      sourceName: byCat.POLITICAL?.sourceName || 'US Department of State Travel Advisories',
+    },
+    overall: {
+      title: 'Overall Risk',
+      score: overallScore,
+      reason:
+        byCat.OVERALL_RULE?.reason ||
+        (overallScore !== null
+          ? `Weighted score (${completeness}% source coverage): Political 30%, Weather 25%, Disasters 25%, Health 20%.`
+          : 'Live destination feeds are not available yet.'),
+      sourceName: 'SafeWay Rule Engine',
+    },
+  };
+}
+
+function BoardStatusCell({
+  level,
+  info,
+  align = 'left',
+  dropUp = false,
+  badgeClass = 'w-full justify-start',
+  extraFooter = null,
+}) {
+  const alignClass = align === 'right' ? 'right-0' : 'left-0';
+  const verticalClass = dropUp ? 'bottom-full mb-2' : 'top-full mt-2';
+
+  return (
+    <div className="relative group/cell min-w-0">
+      <div className="rounded-[4px] transition-all duration-150 group-hover/cell:-translate-y-[1px] motion-reduce:group-hover/cell:translate-y-0 group-hover/cell:ring-2 group-hover/cell:ring-[#14213D] dark:group-hover/cell:ring-white">
+        <RiskBadge level={level} size="sm" className={badgeClass} />
+      </div>
+      {extraFooter}
+
+      <div
+        role="tooltip"
+        className={`hidden md:block pointer-events-none opacity-0 group-hover/cell:opacity-100 group-focus-within/cell:opacity-100 transition-opacity duration-150 absolute ${verticalClass} ${alignClass} z-40 w-64 rounded-[4px] border-2 border-[#14213D] dark:border-slate-500 bg-white dark:bg-[#111827] p-3 text-left text-xs text-[#14213D] dark:text-slate-100`}
+      >
+        <div className="flex items-center justify-between gap-2 pb-1.5 mb-1.5 border-b border-slate-200 dark:border-slate-700">
+          <span className="font-extrabold uppercase tracking-wider text-[11px]">{info.title}</span>
+          {info.score !== null && (
+            <span className="px-1.5 py-0.5 rounded-[4px] bg-[#EDF2F5] dark:bg-slate-800 font-extrabold text-[11px]">
+              {info.score}/100
+            </span>
+          )}
+        </div>
+        <p className="text-[#14213D] dark:text-slate-200 leading-snug">{info.reason}</p>
+        <p className="mt-1.5 text-[10px] font-bold uppercase tracking-wider text-[#1D5FBF] dark:text-blue-400">
+          Source: {info.sourceName}
+        </p>
+      </div>
+    </div>
+  );
+}
+
 function DestinationSearchForm({
   idPrefix,
   query,
@@ -172,7 +255,9 @@ export function LandingPage() {
   const navigate = useNavigate();
   const [heroQuery, setHeroQuery] = useState('');
   const [heroSuggestions, setHeroSuggestions] = useState([]);
-  const [boardRows, setBoardRows] = useState(DEFAULT_BOARD_ROWS);
+  const [boardRows, setBoardRows] = useState(() =>
+    DEFAULT_BOARD_ROWS.map((d) => ({ ...d, info: buildCellInfo({ snapshot: null }) }))
+  );
   const [boardStatus, setBoardStatus] = useState('loading');
   const [lastSyncedAt, setLastSyncedAt] = useState(null);
 
@@ -193,6 +278,7 @@ export function LandingPage() {
               political: dest.snapshot?.politicalLevel || 'UNKNOWN',
               overall: dest.snapshot?.overallLevel || 'UNKNOWN',
               overallScore: dest.snapshot?.overallScore ?? null,
+              info: buildCellInfo(dest),
             }))
           );
           setLastSyncedAt(data.destinations[0]?.snapshot?.recordedAt || null);
@@ -284,8 +370,8 @@ export function LandingPage() {
 
           {/* Right column: Departure Board */}
           <div className="min-w-0">
-            <div className="rounded-[4px] border-2 border-[#14213D] dark:border-slate-600 bg-white dark:bg-[#1a2333] overflow-hidden">
-              <div className="px-4 py-3 border-b-2 border-[#14213D] dark:border-slate-600 bg-[#EDF2F5] dark:bg-[#232f44] flex flex-wrap items-center justify-between gap-2">
+            <div className="rounded-[4px] border-2 border-[#14213D] dark:border-slate-600 bg-white dark:bg-[#1a2333] overflow-visible">
+              <div className="px-4 py-3 border-b-2 border-[#14213D] dark:border-slate-600 bg-[#EDF2F5] dark:bg-[#232f44] rounded-t-[2px] flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5">
                   <span
                     className="inline-block w-3 h-3 rounded-[2px] bg-[#FFC629] border border-[#14213D]"
@@ -319,120 +405,124 @@ export function LandingPage() {
 
               {/* Flip-board rows (ONLY animation on the landing page) */}
               <div className="divide-y divide-slate-300 dark:divide-slate-700">
-                {boardRows.map((row, index) => (
-                  <motion.div
-                    key={row.slug}
-                    initial={{ opacity: 0, rotateX: -75 }}
-                    animate={{ opacity: 1, rotateX: 0 }}
-                    transition={{ duration: 0.38, delay: index * 0.09, ease: 'easeOut' }}
-                    style={{ transformPerspective: 800, transformOrigin: 'top center' }}
-                  >
-                    <Link
-                      to={`/destinations/${row.slug}`}
-                      className="block px-4 py-3.5 hover:bg-[#EDF2F5] dark:hover:bg-[#232f44] transition-colors focus:outline-none focus:bg-[#EDF2F5] dark:focus:bg-[#232f44]"
+                {boardRows.map((row, index) => {
+                  const isLastRow = index === boardRows.length - 1;
+                  return (
+                    <motion.div
+                      key={row.slug}
+                      initial={{ opacity: 0, rotateX: -75 }}
+                      animate={{ opacity: 1, rotateX: 0 }}
+                      transition={{ duration: 0.38, delay: index * 0.09, ease: 'easeOut' }}
+                      style={{ transformPerspective: 800, transformOrigin: 'top center' }}
+                      className="relative hover:z-20 focus-within:z-20"
                     >
-                      {/* Desktop layout */}
-                      <div className="hidden md:grid md:grid-cols-[minmax(140px,1.25fr)_repeat(5,minmax(96px,1fr))] gap-2 xl:gap-3 items-center">
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2">
-                            <span className="px-1.5 py-0.5 rounded-[4px] bg-[#14213D] text-[#FFC629] text-[11px] font-extrabold tracking-wider shrink-0">
-                              {row.code}
-                            </span>
-                            <span className="font-bold text-sm text-[#14213D] dark:text-white truncate">
-                              {row.name}
-                            </span>
-                          </div>
-                          <div className="text-xs text-[#4A5568] dark:text-slate-400 mt-0.5 truncate">
-                            {row.countryName}
-                          </div>
-                        </div>
-
-                        <div>
-                          <RiskBadge level={row.weather} size="sm" className="w-full justify-start" />
-                        </div>
-                        <div>
-                          <RiskBadge level={row.disasters} size="sm" className="w-full justify-start" />
-                        </div>
-                        <div>
-                          <RiskBadge level={row.health} size="sm" className="w-full justify-start" />
-                        </div>
-                        <div>
-                          <RiskBadge level={row.political} size="sm" className="w-full justify-start" />
-                        </div>
-                        <div className="flex flex-col items-end gap-0.5">
-                          <RiskBadge level={row.overall} size="sm" className="w-full justify-center" />
-                          {row.overallScore !== null && (
-                            <span className="text-[11px] font-bold text-[#4A5568] dark:text-slate-300">
-                              {row.overallScore}/100
-                            </span>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* Mobile stacked block layout (<768px / 375px) */}
-                      <div className="md:hidden space-y-3">
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-2 min-w-0">
-                            <span className="px-1.5 py-0.5 rounded-[4px] bg-[#14213D] text-[#FFC629] text-xs font-extrabold tracking-wider shrink-0">
-                              {row.code}
-                            </span>
-                            <div className="min-w-0">
-                              <div className="font-bold text-base text-[#14213D] dark:text-white truncate">
+                      <Link
+                        to={`/destinations/${row.slug}`}
+                        className={`block px-4 py-3.5 hover:bg-[#EDF2F5] dark:hover:bg-[#232f44] transition-colors focus:outline-none focus:bg-[#EDF2F5] dark:focus:bg-[#232f44] ${
+                          isLastRow ? 'rounded-b-[2px]' : ''
+                        }`}
+                      >
+                        {/* Desktop layout */}
+                        <div className="hidden md:grid md:grid-cols-[minmax(140px,1.25fr)_repeat(5,minmax(96px,1fr))] gap-2 xl:gap-3 items-center">
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2">
+                              <span className="px-1.5 py-0.5 rounded-[4px] bg-[#14213D] text-[#FFC629] text-[11px] font-extrabold tracking-wider shrink-0">
+                                {row.code}
+                              </span>
+                              <span className="font-bold text-sm text-[#14213D] dark:text-white truncate">
                                 {row.name}
-                              </div>
-                              <div className="text-xs text-[#4A5568] dark:text-slate-400 truncate">
-                                {row.countryName}
-                              </div>
+                              </span>
+                            </div>
+                            <div className="text-xs text-[#4A5568] dark:text-slate-400 mt-0.5 truncate">
+                              {row.countryName}
                             </div>
                           </div>
-                          <div className="flex flex-col items-end gap-0.5">
-                            <RiskBadge level={row.overall} size="sm" />
-                            {row.overallScore !== null && (
-                              <span className="text-[11px] font-bold text-[#4A5568] dark:text-slate-300">
-                                {row.overallScore}/100
-                              </span>
-                            )}
-                          </div>
+
+                          <BoardStatusCell level={row.weather} info={row.info.weather} dropUp={isLastRow} />
+                          <BoardStatusCell level={row.disasters} info={row.info.disasters} dropUp={isLastRow} />
+                          <BoardStatusCell level={row.health} info={row.info.health} dropUp={isLastRow} />
+                          <BoardStatusCell level={row.political} info={row.info.political} dropUp={isLastRow} />
+                          <BoardStatusCell
+                            level={row.overall}
+                            info={row.info.overall}
+                            align="right"
+                            dropUp={isLastRow}
+                            badgeClass="w-full justify-center"
+                            extraFooter={
+                              row.overallScore !== null && (
+                                <div className="text-[11px] font-bold text-[#4A5568] dark:text-slate-300 text-right mt-0.5">
+                                  {row.overallScore}/100
+                                </div>
+                              )
+                            }
+                          />
                         </div>
 
-                        <dl className="grid grid-cols-2 gap-x-3 gap-y-2 pt-2 border-t border-slate-200 dark:border-slate-700 text-xs">
-                          <div className="space-y-1">
-                            <dt className="font-bold uppercase tracking-wider text-[10px] text-[#4A5568] dark:text-slate-400">
-                              Weather
-                            </dt>
-                            <dd>
-                              <RiskBadge level={row.weather} size="sm" className="w-full justify-start" />
-                            </dd>
+                        {/* Mobile stacked block layout (<768px / 375px) */}
+                        <div className="md:hidden space-y-3">
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <span className="px-1.5 py-0.5 rounded-[4px] bg-[#14213D] text-[#FFC629] text-xs font-extrabold tracking-wider shrink-0">
+                                {row.code}
+                              </span>
+                              <div className="min-w-0">
+                                <div className="font-bold text-base text-[#14213D] dark:text-white truncate">
+                                  {row.name}
+                                </div>
+                                <div className="text-xs text-[#4A5568] dark:text-slate-400 truncate">
+                                  {row.countryName}
+                                </div>
+                              </div>
+                            </div>
+                            <div className="flex flex-col items-end gap-0.5">
+                              <RiskBadge level={row.overall} size="sm" />
+                              {row.overallScore !== null && (
+                                <span className="text-[11px] font-bold text-[#4A5568] dark:text-slate-300">
+                                  {row.overallScore}/100
+                                </span>
+                              )}
+                            </div>
                           </div>
-                          <div className="space-y-1">
-                            <dt className="font-bold uppercase tracking-wider text-[10px] text-[#4A5568] dark:text-slate-400">
-                              Disasters
-                            </dt>
-                            <dd>
-                              <RiskBadge level={row.disasters} size="sm" className="w-full justify-start" />
-                            </dd>
-                          </div>
-                          <div className="space-y-1">
-                            <dt className="font-bold uppercase tracking-wider text-[10px] text-[#4A5568] dark:text-slate-400">
-                              Health
-                            </dt>
-                            <dd>
-                              <RiskBadge level={row.health} size="sm" className="w-full justify-start" />
-                            </dd>
-                          </div>
-                          <div className="space-y-1">
-                            <dt className="font-bold uppercase tracking-wider text-[10px] text-[#4A5568] dark:text-slate-400">
-                              Political
-                            </dt>
-                            <dd>
-                              <RiskBadge level={row.political} size="sm" className="w-full justify-start" />
-                            </dd>
-                          </div>
-                        </dl>
-                      </div>
-                    </Link>
-                  </motion.div>
-                ))}
+
+                          <dl className="grid grid-cols-2 gap-x-3 gap-y-2 pt-2 border-t border-slate-200 dark:border-slate-700 text-xs">
+                            <div className="space-y-1">
+                              <dt className="font-bold uppercase tracking-wider text-[10px] text-[#4A5568] dark:text-slate-400">
+                                Weather
+                              </dt>
+                              <dd>
+                                <RiskBadge level={row.weather} size="sm" className="w-full justify-start" />
+                              </dd>
+                            </div>
+                            <div className="space-y-1">
+                              <dt className="font-bold uppercase tracking-wider text-[10px] text-[#4A5568] dark:text-slate-400">
+                                Disasters
+                              </dt>
+                              <dd>
+                                <RiskBadge level={row.disasters} size="sm" className="w-full justify-start" />
+                              </dd>
+                            </div>
+                            <div className="space-y-1">
+                              <dt className="font-bold uppercase tracking-wider text-[10px] text-[#4A5568] dark:text-slate-400">
+                                Health
+                              </dt>
+                              <dd>
+                                <RiskBadge level={row.health} size="sm" className="w-full justify-start" />
+                              </dd>
+                            </div>
+                            <div className="space-y-1">
+                              <dt className="font-bold uppercase tracking-wider text-[10px] text-[#4A5568] dark:text-slate-400">
+                                Political
+                              </dt>
+                              <dd>
+                                <RiskBadge level={row.political} size="sm" className="w-full justify-start" />
+                              </dd>
+                            </div>
+                          </dl>
+                        </div>
+                      </Link>
+                    </motion.div>
+                  );
+                })}
               </div>
             </div>
           </div>
@@ -528,7 +618,7 @@ export function LandingPage() {
             {CATEGORY_SOURCES.map((item) => (
               <div
                 key={item.category}
-                className="grid grid-cols-1 md:grid-cols-12 gap-2 md:gap-4 px-4 py-4 items-start"
+                className="grid grid-cols-1 md:grid-cols-12 gap-2 md:gap-4 px-4 py-4 items-start hover:bg-[#EDF2F5] dark:hover:bg-[#232f44] transition-colors"
               >
                 <div className="md:col-span-3 font-extrabold text-base text-[#14213D] dark:text-white">
                   {item.category}

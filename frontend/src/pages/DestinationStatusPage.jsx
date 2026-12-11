@@ -107,12 +107,15 @@ export function DestinationStatusPage() {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-4 pt-3 border-t border-slate-200 dark:border-slate-700 text-xs font-semibold text-[#4A5568] dark:text-slate-300">
+        <div className="pt-2 flex flex-wrap items-center gap-4 border-t border-slate-200 dark:border-slate-700 text-xs font-semibold text-[#4A5568] dark:text-slate-300">
           <span>Data completeness: {snapshot.dataCompleteness}%</span>
           <span>·</span>
           <span>Last evaluated: {new Date(snapshot.recordedAt).toLocaleString()}</span>
           <span>·</span>
-          <Link to="/" className="text-[#1D5FBF] dark:text-blue-400 font-bold hover:underline">
+          <Link
+            to="/"
+            className="inline-block px-3 py-1.5 rounded-[4px] bg-[#FFC629] hover:bg-[#eab31c] text-[#14213D] border border-[#14213D] font-bold hover:-translate-y-[1px] motion-reduce:hover:translate-y-0 transition-all duration-150"
+          >
             Back to departure board
           </Link>
         </div>
@@ -131,7 +134,10 @@ export function DestinationStatusPage() {
 
         <div className="border-t-2 border-b-2 border-[#14213D] dark:border-slate-600 bg-white dark:bg-[#1a2333] divide-y divide-slate-300 dark:divide-slate-700">
           {categoryFactors.map((factor) => (
-            <div key={factor.category} className="p-4 sm:p-5 grid grid-cols-1 md:grid-cols-12 gap-3 items-start">
+            <div
+              key={factor.category}
+              className="p-4 sm:p-5 grid grid-cols-1 md:grid-cols-12 gap-3 items-start hover:bg-[#EDF2F5] dark:hover:bg-[#232f44] transition-colors"
+            >
               <div className="md:col-span-3 space-y-1">
                 <div className="font-extrabold text-base text-[#14213D] dark:text-white">
                   {CATEGORY_LABELS[factor.category]}
@@ -198,7 +204,7 @@ export function DestinationStatusPage() {
             {forecastDays.slice(0, 7).map((day) => (
               <div
                 key={day.date}
-                className="rounded-[4px] border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#1a2333] p-3 space-y-1 text-xs"
+                className="rounded-[4px] border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#1a2333] hover:border-[#14213D] dark:hover:border-slate-400 hover:bg-[#EDF2F5] dark:hover:bg-[#232f44] p-3 space-y-1 text-xs transition-colors"
               >
                 <div className="font-extrabold text-[#14213D] dark:text-white">{day.date}</div>
                 <div className="text-[#4A5568] dark:text-slate-300">{day.weatherLabel}</div>

@@ -46,7 +46,12 @@ export function createDestinationService({ db, config, syncService, fetchImpl = 
             disasterLevel: snapshot.disasterLevel,
             healthLevel: snapshot.healthLevel,
             politicalLevel: snapshot.politicalLevel,
+            weatherScore: snapshot.weatherScore,
+            disasterScore: snapshot.disasterScore,
+            healthScore: snapshot.healthScore,
+            politicalScore: snapshot.politicalScore,
             dataCompleteness: snapshot.dataCompleteness,
+            factors: snapshot.factors,
             recordedAt: snapshot.recordedAt,
           },
         };

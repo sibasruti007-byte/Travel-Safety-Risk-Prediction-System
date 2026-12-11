@@ -119,6 +119,7 @@ describe('Phase 2 Destinations & Live Adapters API', () => {
     const reykjavik = res.body.destinations.find((d) => d.slug === 'reykjavik-iceland');
     expect(tokyo.snapshot.overallLevel).toBe('LOW');
     expect(tokyo.snapshot.politicalLevel).toBe('LOW');
+    expect(tokyo.snapshot.factors.length).toBeGreaterThanOrEqual(4);
     expect(reykjavik.snapshot.politicalLevel).toBe('MODERATE');
   });
 

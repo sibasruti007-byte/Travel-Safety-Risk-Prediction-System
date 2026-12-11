@@ -56,6 +56,7 @@ describe('Frontend Components & Landing Page', () => {
     expect(screen.getAllByRole('button', { name: /check risks/i })).toHaveLength(1);
     expect(screen.getByText(/destination risk departures/i)).toBeInTheDocument();
     expect(screen.getAllByText('Not available yet').length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('tooltip').length).toBeGreaterThanOrEqual(15);
     expect(screen.getByText('Example')).toBeInTheDocument();
     expect(screen.getByText('Before you book')).toBeInTheDocument();
     expect(screen.getByText('During the trip')).toBeInTheDocument();

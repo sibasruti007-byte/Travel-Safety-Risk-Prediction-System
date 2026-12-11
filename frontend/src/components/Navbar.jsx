@@ -66,13 +66,13 @@ export function Navbar() {
             <div className="hidden md:flex items-center gap-2">
               <Link
                 to="/login"
-                className="px-3.5 py-2 rounded-[4px] text-sm font-semibold text-[#14213D] dark:text-slate-200 hover:bg-[#EDF2F5] dark:hover:bg-slate-800 transition-colors"
+                className="px-3.5 py-2 rounded-[4px] text-sm font-semibold text-[#14213D] dark:text-slate-200 border border-transparent hover:border-slate-300 dark:hover:border-slate-600 hover:bg-[#EDF2F5] dark:hover:bg-slate-800 transition-all duration-150"
               >
                 Login
               </Link>
               <Link
                 to="/register"
-                className="px-4 py-2 rounded-[4px] text-sm font-bold bg-[#FFC629] hover:bg-[#eab31c] text-[#14213D] border border-[#14213D] transition-colors"
+                className="px-4 py-2 rounded-[4px] text-sm font-bold bg-[#FFC629] hover:bg-[#eab31c] text-[#14213D] border border-[#14213D] hover:-translate-y-[1px] motion-reduce:hover:translate-y-0 transition-all duration-150"
               >
                 Get started
               </Link>
