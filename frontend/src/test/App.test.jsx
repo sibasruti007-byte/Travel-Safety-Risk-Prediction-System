@@ -4,16 +4,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RiskBadge } from '../components/RiskBadge.jsx';
 import { AuthProvider } from '../context/AuthContext.jsx';
 import { ThemeProvider } from '../context/ThemeContext.jsx';
+import { LandingPage } from '../pages/LandingPage.jsx';
 import { LoginPage } from '../pages/LoginPage.jsx';
 
-describe('Phase 1 Frontend Components', () => {
+describe('Frontend Components & Landing Page', () => {
   beforeEach(() => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async () => ({
         ok: false,
-        status: 401,
-        json: async () => ({ error: 'Authentication required' }),
+        status: 404,
+        json: async () => ({ error: 'Not found' }),
       }))
     );
   });
@@ -35,7 +36,31 @@ describe('Phase 1 Frontend Components', () => {
     expect(screen.getByText('Low')).toBeInTheDocument();
     expect(screen.getByText('Moderate')).toBeInTheDocument();
     expect(screen.getByText('High')).toBeInTheDocument();
-    expect(screen.getByText('Unknown')).toBeInTheDocument();
+    expect(screen.getByText('Not available yet')).toBeInTheDocument();
+  });
+
+  it('renders Airport Wayfinding LandingPage with departure board, example route, and comparison sources', async () => {
+    render(
+      <ThemeProvider>
+        <AuthProvider>
+          <MemoryRouter>
+            <LandingPage />
+          </MemoryRouter>
+        </AuthProvider>
+      </ThemeProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: /know the risks before you go/i })).toBeInTheDocument();
+    });
+    expect(screen.getAllByRole('button', { name: /check risks/i })).toHaveLength(2);
+    expect(screen.getByText(/destination risk departures/i)).toBeInTheDocument();
+    expect(screen.getAllByText('Not available yet').length).toBeGreaterThan(0);
+    expect(screen.getByText('Example')).toBeInTheDocument();
+    expect(screen.getByText('Before you book')).toBeInTheDocument();
+    expect(screen.getByText('During the trip')).toBeInTheDocument();
+    expect(screen.getByText('US Department of State Travel Advisories')).toBeInTheDocument();
+    expect(screen.getByText(/advisory disclaimer/i)).toBeInTheDocument();
   });
 
   it('renders LoginPage with demo account fill buttons and forgot-password link', async () => {

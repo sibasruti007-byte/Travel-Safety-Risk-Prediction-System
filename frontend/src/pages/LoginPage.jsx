@@ -48,27 +48,25 @@ export function LoginPage() {
 
   return (
     <div className="max-w-md mx-auto px-4 py-12">
-      <div className="rounded-2xl bg-white dark:bg-[#0E1C33] border border-slate-200 dark:border-slate-800 p-6 sm:p-8 shadow-sm space-y-6">
-        <div className="space-y-1">
-          <h1 className="font-heading text-2xl font-bold text-slate-900 dark:text-white">Sign in to SafeWay</h1>
-          <p className="text-sm text-slate-600 dark:text-slate-300">
-            Access your saved travel plans, alerts, and safety dashboards.
+      <div className="rounded-[4px] bg-white dark:bg-[#1a2333] border border-slate-300 dark:border-slate-700 p-6 sm:p-8 space-y-6">
+        <div className="space-y-1 border-l-4 border-[#FFC629] pl-3">
+          <h1 className="text-2xl font-extrabold text-[#14213D] dark:text-white">Sign in to SafeWay</h1>
+          <p className="text-sm text-[#4A5568] dark:text-slate-300">
+            Access your saved travel plans, alerts, and destination safety dashboards.
           </p>
         </div>
 
         {(dbStatus === 'unconfigured' || dbStatus === 'error') && (
           <div
             role="status"
-            className="flex items-start gap-2.5 p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-800 text-xs sm:text-sm text-amber-950 dark:text-amber-100"
+            className="flex items-start gap-2.5 p-3.5 rounded-[4px] bg-[#FFFBEB] dark:bg-amber-950/50 border border-[#FFC629] text-xs sm:text-sm text-[#14213D] dark:text-amber-100"
           >
             <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" aria-hidden="true" />
             <div className="space-y-1">
-              <p className="font-semibold">PostgreSQL database not connected yet</p>
+              <p className="font-bold">PostgreSQL database not connected yet</p>
               <p>
-                Add <code className="font-mono">DATABASE_URL</code> (from Neon) in{' '}
-                <code className="font-mono">backend/.env</code>, then run{' '}
-                <code className="font-mono">prisma db push</code> and <code className="font-mono">seed</code> to
-                enable sign-in and demo accounts.
+                Add <code className="font-mono">DATABASE_URL</code> in <code className="font-mono">backend/.env</code>,
+                then run <code className="font-mono">prisma db push</code> and <code className="font-mono">seed</code>.
               </p>
             </div>
           </div>
@@ -77,7 +75,7 @@ export function LoginPage() {
         {error && (
           <div
             role="alert"
-            className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-sm text-rose-800 dark:text-rose-200"
+            className="p-3 rounded-[4px] bg-rose-50 dark:bg-rose-950/60 border border-rose-400 text-sm text-rose-900 dark:text-rose-200"
           >
             {error}
           </div>
@@ -85,7 +83,7 @@ export function LoginPage() {
 
         <form onSubmit={handleSubmit} autoComplete="off" className="space-y-4">
           <div>
-            <label htmlFor="login-email" className="block text-sm font-medium mb-1.5">
+            <label htmlFor="login-email" className="block text-sm font-bold mb-1.5 text-[#14213D] dark:text-slate-100">
               Email address
             </label>
             <input
@@ -96,17 +94,17 @@ export function LoginPage() {
               autoComplete="off"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0A1628] text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500"
+              className="w-full px-3.5 py-2.5 rounded-[4px] border border-slate-300 dark:border-slate-600 bg-white dark:bg-[#111827] text-[#14213D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1D5FBF]"
               placeholder="you@example.com"
             />
           </div>
 
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <label htmlFor="login-password" className="block text-sm font-medium">
+              <label htmlFor="login-password" className="block text-sm font-bold text-[#14213D] dark:text-slate-100">
                 Password
               </label>
-              <Link to="/forgot-password" className="text-xs font-medium text-teal-700 dark:text-teal-400 hover:underline">
+              <Link to="/forgot-password" className="text-xs font-semibold text-[#1D5FBF] dark:text-blue-400 hover:underline">
                 Forgot password?
               </Link>
             </div>
@@ -118,7 +116,7 @@ export function LoginPage() {
               autoComplete="new-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0A1628] text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500"
+              className="w-full px-3.5 py-2.5 rounded-[4px] border border-slate-300 dark:border-slate-600 bg-white dark:bg-[#111827] text-[#14213D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1D5FBF]"
               placeholder="Enter your password"
             />
           </div>
@@ -126,38 +124,38 @@ export function LoginPage() {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 disabled:opacity-60 text-white font-semibold text-sm transition-colors"
+            className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-[4px] bg-[#FFC629] hover:bg-[#eab31c] disabled:opacity-60 text-[#14213D] border border-[#14213D] font-bold text-sm transition-colors"
           >
             <LogIn className="w-4 h-4" aria-hidden="true" />
             {submitting ? 'Signing in...' : 'Sign in'}
           </button>
         </form>
 
-        <div className="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-2">
-          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-            Seeded Demo Accounts (after DB seed)
+        <div className="pt-4 border-t border-slate-200 dark:border-slate-700 space-y-2">
+          <p className="text-xs font-bold uppercase tracking-wider text-[#4A5568] dark:text-slate-400">
+            Demo Accounts
           </p>
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
               onClick={() => fillDemo('traveler@demo.safeway.dev', 'DemoTraveler123!')}
-              className="px-3 py-2 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-left"
+              className="px-3 py-2 rounded-[4px] text-xs font-semibold border border-slate-300 dark:border-slate-600 hover:bg-[#EDF2F5] dark:hover:bg-slate-800 text-left"
             >
               Demo Traveler
             </button>
             <button
               type="button"
               onClick={() => fillDemo('admin@demo.safeway.dev', 'DemoAdmin123!')}
-              className="px-3 py-2 rounded-lg text-xs font-medium border border-amber-300 dark:border-amber-800 hover:bg-amber-50 dark:hover:bg-amber-950/40 text-left"
+              className="px-3 py-2 rounded-[4px] text-xs font-semibold border border-slate-300 dark:border-slate-600 hover:bg-[#EDF2F5] dark:hover:bg-slate-800 text-left"
             >
               Demo Admin
             </button>
           </div>
         </div>
 
-        <p className="text-sm text-center text-slate-600 dark:text-slate-300">
+        <p className="text-sm text-center text-[#4A5568] dark:text-slate-300">
           New to SafeWay?{' '}
-          <Link to="/register" className="font-semibold text-teal-700 dark:text-teal-400 hover:underline">
+          <Link to="/register" className="font-bold text-[#1D5FBF] dark:text-blue-400 hover:underline">
             Create an account
           </Link>
         </p>

@@ -4,43 +4,44 @@
 
 @layer base {
   :root {
-    --bg-canvas: #f8fafc;
+    --bg-canvas: #f7f9f8;
     --bg-surface: #ffffff;
-    --bg-elevated: #f1f5f9;
-    --text-primary: #0a1628;
-    --text-secondary: #475569;
-    --border-subtle: #e2e8f0;
-    --brand-navy: #0a1628;
-    --brand-teal: #0d9488;
-    --brand-amber: #d97706;
+    --bg-subtle: #edf2f5;
+    --text-ink: #14213d;
+    --text-muted: #4a5568;
+    --border-hairline: #cbd5e1;
+    --signage-yellow: #ffc629;
+    --route-blue: #1d5fbf;
   }
 
   .dark {
-    --bg-canvas: #071120;
-    --bg-surface: #0e1c33;
-    --bg-elevated: #152847;
-    --text-primary: #f1f5f9;
-    --text-secondary: #94a3b8;
-    --border-subtle: #1e3558;
-    --brand-navy: #0a1628;
-    --brand-teal: #14b8a6;
-    --brand-amber: #f59e0b;
+    --bg-canvas: #111827;
+    --bg-surface: #1a2333;
+    --bg-subtle: #232f44;
+    --text-ink: #f3f6fa;
+    --text-muted: #cbd5e1;
+    --border-hairline: #334155;
+    --signage-yellow: #ffc629;
+    --route-blue: #60a5fa;
   }
 
   html {
-    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    font-family: 'Overpass', system-ui, -apple-system, sans-serif;
     background-color: var(--bg-canvas);
-    color: var(--text-primary);
+    color: var(--text-ink);
     overflow-x: hidden;
   }
 
   body {
     margin: 0;
     min-height: 100vh;
+    background-color: var(--bg-canvas);
+    color: var(--text-ink);
     overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
   }
 
   h1, h2, h3, h4, .font-heading {
-    font-family: 'Sora', system-ui, -apple-system, sans-serif;
+    font-family: 'Overpass', system-ui, -apple-system, sans-serif;
   }
 }

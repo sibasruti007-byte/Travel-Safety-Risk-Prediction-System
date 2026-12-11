@@ -35,11 +35,12 @@ If PowerShell blocks `npm` (`npm.ps1` execution policy), run `npm.cmd` and `npx.
    - Political/Safety: US State Dept (`cadataapi.state.gov`) with tested ISO-to-tag mapping (`backend/src/config/countryCodeMap.js`)
    - Health: WHO Disease Outbreak News (`who.int/api/news/diseaseoutbreaknews`)
    - ReliefWeb: optional only if `RELIEFWEB_APPNAME` is configured
-6. **Design System Consistency:**
-   - Deep navy and teal base with warm amber accent; light and dark modes with WCAG AA+ contrast.
-   - Headings in `Sora`, body text in `Inter`.
-   - Risk badges must use Green (`Low`), Amber (`Moderate`), Red (`High`), Grey (`Unknown`) — **always with both an icon and a text label**.
-   - Respect `prefers-reduced-motion`.
+6. **Design System Consistency (Airport Wayfinding):**
+   - Light theme by default: background `#F7F9F8`, flat white surfaces `#FFFFFF`, ink `#14213D`, signage yellow `#FFC629`, route blue `#1D5FBF`.
+   - One typeface only: `Overpass` across headings and body text, with large heavy headings.
+   - Left-aligned grid, crisp `4px` corners, flat surfaces, and hairline borders — **no** dark navy panels, gradients, glows, glassmorphism, pill badges, soft shadows, grids of identical cards, per-section fade-ins, arrows in button text, or developer jargon.
+   - Risk colors (Green `Low`, Amber `Moderate`, Red `High`, Grey `Unknown` / `Not available yet`) are reserved **only** for risk levels — **always with both an icon and a text label**, inside crisp `4px`-corner tags (never pill badges).
+   - Landing page uses one motion only: departure board rows flipping into place on first load, respecting `prefers-reduced-motion`.
    - Mobile-first with zero horizontal scrolling at `375px`.
    - Always include the advisory disclaimer reminding travelers to confirm with official authorities.
 7. **Security & Validation:** Validate all request bodies/params/queries with Zod, enforce server-side `requireAuth` and `requireRole` checks, keep JWT in `httpOnly` cookies, and protect `/api/jobs/run` with `CRON_SECRET`.

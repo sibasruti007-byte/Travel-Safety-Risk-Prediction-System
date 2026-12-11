@@ -5,41 +5,42 @@ const LEVEL_STYLES = {
     label: 'Low',
     Icon: ShieldCheck,
     classes:
-      'bg-emerald-100 text-emerald-900 border-emerald-300 dark:bg-emerald-950/70 dark:text-emerald-200 dark:border-emerald-700',
+      'bg-emerald-50 text-emerald-900 border-emerald-400 dark:bg-emerald-950/60 dark:text-emerald-200 dark:border-emerald-700',
   },
   MODERATE: {
     label: 'Moderate',
     Icon: AlertTriangle,
     classes:
-      'bg-amber-100 text-amber-950 border-amber-300 dark:bg-amber-950/70 dark:text-amber-200 dark:border-amber-700',
+      'bg-amber-50 text-amber-950 border-amber-400 dark:bg-amber-950/60 dark:text-amber-200 dark:border-amber-700',
   },
   HIGH: {
     label: 'High',
     Icon: AlertOctagon,
     classes:
-      'bg-rose-100 text-rose-950 border-rose-300 dark:bg-rose-950/70 dark:text-rose-200 dark:border-rose-700',
+      'bg-rose-50 text-rose-950 border-rose-400 dark:bg-rose-950/60 dark:text-rose-200 dark:border-rose-700',
   },
   UNKNOWN: {
-    label: 'Unknown',
+    label: 'Not available yet',
     Icon: HelpCircle,
     classes:
-      'bg-slate-200 text-slate-800 border-slate-300 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-600',
+      'bg-slate-100 text-slate-700 border-slate-300 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-600',
   },
 };
 
-export function RiskBadge({ level = 'UNKNOWN', size = 'md' }) {
+export function RiskBadge({ level = 'UNKNOWN', labelOverride, size = 'md' }) {
   const normalized = LEVEL_STYLES[level] ? level : 'UNKNOWN';
   const { label, Icon, classes } = LEVEL_STYLES[normalized];
+  const displayLabel = labelOverride || label;
   const sizeClass =
-    size === 'sm' ? 'px-2.5 py-0.5 text-xs gap-1' : 'px-3 py-1 text-sm gap-1.5';
+    size === 'sm' ? 'px-1.5 py-0.5 text-[11px] leading-tight gap-1' : 'px-2.5 py-1 text-xs sm:text-sm gap-1.5';
 
   return (
     <span
-      className={`inline-flex items-center font-semibold rounded-full border ${sizeClass} ${classes}`}
-      aria-label={`Risk level: ${label}`}
+      className={`inline-flex items-center font-bold rounded-[4px] border ${sizeClass} ${classes}`}
+      aria-label={`Risk level: ${displayLabel}`}
     >
       <Icon className={size === 'sm' ? 'w-3.5 h-3.5 shrink-0' : 'w-4 h-4 shrink-0'} aria-hidden="true" />
-      <span>{label}</span>
+      <span>{displayLabel}</span>
     </span>
   );
 }
