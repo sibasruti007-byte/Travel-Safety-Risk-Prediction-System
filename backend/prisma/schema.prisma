@@ -1,0 +1,310 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  TRAVELER
+  ADMIN
+}
+
+enum RiskLevel {
+  LOW
+  MODERATE
+  HIGH
+  UNKNOWN
+}
+
+enum RiskCategory {
+  WEATHER
+  DISASTER
+  HEALTH
+  POLITICAL
+}
+
+enum FeedSource {
+  OPEN_METEO
+  GDACS
+  USGS
+  STATE_DEPT
+  WHO_DON
+  RELIEFWEB
+  MANUAL
+}
+
+enum FeedStatus {
+  OK
+  STALE
+  ERROR
+  DISABLED
+}
+
+enum DeliveryChannel {
+  IN_APP
+  EMAIL
+}
+
+enum DeliveryStatus {
+  PENDING
+  SENT
+  FAILED
+  SKIPPED_DUPLICATE
+}
+
+enum ReportStatus {
+  OPEN
+  IN_REVIEW
+  RESOLVED
+  DISMISSED
+}
+
+model User {
+  id                  String              @id @default(cuid())
+  email               String              @unique
+  passwordHash        String
+  name                String
+  role                Role                @default(TRAVELER)
+  isDemo              Boolean             @default(false)
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
+
+  resetTokens         PasswordResetToken[]
+  travelPlans         TravelPlan[]
+  alertSubscriptions  AlertSubscription[]
+  notifications       Notification[]
+  userReports         UserReport[]        @relation("ReporterReports")
+  resolvedReports     UserReport[]        @relation("AdminResolvedReports")
+  manualAlerts        Alert[]             @relation("AdminCreatedAlerts")
+  severityOverrides   SeverityOverride[]  @relation("AdminOverrides")
+
+  @@index([role])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+}
+
+model Destination {
+  id                    String              @id @default(cuid())
+  slug                  String              @unique
+  name                  String
+  countryName           String
+  isoCode               String
+  stateDeptTag          String?
+  latitude              Float
+  longitude             Float
+  timezone              String              @default("UTC")
+  isFeatured            Boolean             @default(false)
+  safetyChecklistJson   Json?
+  emergencyContactsJson Json?
+  createdAt             DateTime            @default(now())
+  updatedAt             DateTime            @updatedAt
+
+  riskSnapshots         RiskSnapshot[]
+  alerts                Alert[]
+  severityOverrides     SeverityOverride[]
+  travelPlans           TravelPlan[]
+  alertSubscriptions    AlertSubscription[]
+  notifications         Notification[]
+  userReports           UserReport[]
+
+  @@index([name, countryName])
+  @@index([isoCode])
+  @@index([stateDeptTag])
+  @@index([isFeatured])
+}
+
+model RiskSnapshot {
+  id                  String      @id @default(cuid())
+  destinationId       String
+  overallScore        Int?
+  overallLevel        RiskLevel
+  weatherLevel        RiskLevel   @default(UNKNOWN)
+  disasterLevel       RiskLevel   @default(UNKNOWN)
+  healthLevel         RiskLevel   @default(UNKNOWN)
+  politicalLevel      RiskLevel   @default(UNKNOWN)
+  weatherScore        Int?
+  disasterScore       Int?
+  healthScore         Int?
+  politicalScore      Int?
+  factorsJson         Json
+  dataCompleteness    Int         @default(0)
+  forecastSummaryJson Json?
+  isAdminReviewed     Boolean     @default(false)
+  reviewedAccurate    Boolean?
+  recordedAt          DateTime    @default(now())
+
+  destination         Destination @relation(fields: [destinationId], references: [id], onDelete: Cascade)
+
+  @@index([destinationId, recordedAt])
+  @@index([recordedAt])
+}
+
+model Alert {
+  id               String       @id @default(cuid())
+  destinationId    String
+  externalId       String
+  source           FeedSource
+  category         RiskCategory
+  severity         RiskLevel
+  title            String
+  summary          String
+  sourceUrl        String
+  publishedAt      DateTime
+  lastUpdatedAt    DateTime
+  expiresAt        DateTime?
+  isManual         Boolean      @default(false)
+  createdByAdminId String?
+  createdAt        DateTime     @default(now())
+
+  destination      Destination  @relation(fields: [destinationId], references: [id], onDelete: Cascade)
+  createdByAdmin   User?        @relation("AdminCreatedAlerts", fields: [createdByAdminId], references: [id], onDelete: SetNull)
+  notifications    Notification[]
+  deliveryLogs     NotificationDeliveryLog[]
+
+  @@unique([source, externalId, destinationId])
+  @@index([destinationId, category, severity])
+  @@index([lastUpdatedAt])
+}
+
+model SeverityOverride {
+  id            String        @id @default(cuid())
+  destinationId String
+  category      RiskCategory?
+  previousLevel RiskLevel
+  overrideLevel RiskLevel
+  reason        String
+  adminId       String
+  active        Boolean       @default(true)
+  expiresAt     DateTime?
+  createdAt     DateTime      @default(now())
+
+  destination   Destination   @relation(fields: [destinationId], references: [id], onDelete: Cascade)
+  admin         User          @relation("AdminOverrides", fields: [adminId], references: [id], onDelete: Restrict)
+
+  @@index([destinationId, active])
+}
+
+model FeedSyncLog {
+  id             String     @id @default(cuid())
+  source         FeedSource
+  status         FeedStatus
+  recordsFetched Int        @default(0)
+  errorMessage   String?
+  durationMs     Int        @default(0)
+  syncedAt       DateTime   @default(now())
+
+  @@index([source, syncedAt])
+}
+
+model TravelPlan {
+  id               String      @id @default(cuid())
+  userId           String
+  destinationId    String
+  title            String
+  startDate        DateTime
+  endDate          DateTime
+  notes            String?
+  reminder7dSentAt DateTime?
+  reminder1dSentAt DateTime?
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+
+  user             User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  destination      Destination @relation(fields: [destinationId], references: [id], onDelete: Cascade)
+
+  @@index([userId, startDate])
+  @@index([startDate])
+}
+
+model AlertSubscription {
+  id            String         @id @default(cuid())
+  userId        String
+  destinationId String
+  categories    RiskCategory[]
+  minSeverity   RiskLevel      @default(MODERATE)
+  emailEnabled  Boolean        @default(true)
+  inAppEnabled  Boolean        @default(true)
+  active        Boolean        @default(true)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  destination   Destination    @relation(fields: [destinationId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, destinationId])
+  @@index([destinationId, active])
+}
+
+model Notification {
+  id            String                    @id @default(cuid())
+  userId        String
+  alertId       String?
+  destinationId String?
+  title         String
+  message       String
+  severity      RiskLevel                 @default(MODERATE)
+  dedupKey      String                    @unique
+  isRead        Boolean                   @default(false)
+  readAt        DateTime?
+  createdAt     DateTime                  @default(now())
+
+  user          User                      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  alert         Alert?                    @relation(fields: [alertId], references: [id], onDelete: SetNull)
+  destination   Destination?              @relation(fields: [destinationId], references: [id], onDelete: SetNull)
+  deliveryLogs  NotificationDeliveryLog[]
+
+  @@index([userId, isRead, createdAt])
+}
+
+model NotificationDeliveryLog {
+  id                String          @id @default(cuid())
+  notificationId    String
+  alertId           String?
+  channel           DeliveryChannel
+  status            DeliveryStatus
+  attempts          Int             @default(1)
+  providerMessageId String?
+  errorMessage      String?
+  sentAt            DateTime?
+  createdAt         DateTime        @default(now())
+
+  notification      Notification    @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+  alert             Alert?          @relation(fields: [alertId], references: [id], onDelete: SetNull)
+
+  @@index([status, channel])
+  @@index([createdAt])
+}
+
+model UserReport {
+  id            String        @id @default(cuid())
+  userId        String?
+  destinationId String?
+  category      RiskCategory?
+  subject       String
+  description   String
+  status        ReportStatus  @default(OPEN)
+  adminNotes    String?
+  resolvedById  String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  user          User?         @relation("ReporterReports", fields: [userId], references: [id], onDelete: SetNull)
+  destination   Destination?  @relation(fields: [destinationId], references: [id], onDelete: SetNull)
+  resolvedBy    User?         @relation("AdminResolvedReports", fields: [resolvedById], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+}

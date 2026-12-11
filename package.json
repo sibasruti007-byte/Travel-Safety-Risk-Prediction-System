@@ -1,0 +1,18 @@
+{
+  "name": "travel-safety-risk-prediction-system",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Travel Safety Risk Prediction System — full-stack web app",
+  "scripts": {
+    "install:all": "npm.cmd --prefix backend install && npm.cmd --prefix frontend install",
+    "dev": "npx.cmd concurrently -n API,WEB -c cyan,teal \"npm.cmd --prefix backend run dev\" \"npm.cmd --prefix frontend run dev\"",
+    "test": "npm.cmd --prefix backend test && npm.cmd --prefix frontend test",
+    "build": "npm.cmd --prefix frontend run build",
+    "prisma:generate": "npm.cmd --prefix backend run prisma:generate",
+    "prisma:validate": "npm.cmd --prefix backend run prisma:validate",
+    "seed": "npm.cmd --prefix backend run seed"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}
