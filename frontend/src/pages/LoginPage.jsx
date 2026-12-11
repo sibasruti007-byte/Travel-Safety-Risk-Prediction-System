@@ -49,16 +49,17 @@ export function LoginPage() {
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} autoComplete="off" className="space-y-4">
           <div>
             <label htmlFor="login-email" className="block text-sm font-medium mb-1.5">
               Email address
             </label>
             <input
               id="login-email"
+              name="safeway-login-email"
               type="email"
               required
-              autoComplete="email"
+              autoComplete="off"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0A1628] text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500"
@@ -77,9 +78,10 @@ export function LoginPage() {
             </div>
             <input
               id="login-password"
+              name="safeway-login-password"
               type="password"
               required
-              autoComplete="current-password"
+              autoComplete="new-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0A1628] text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500"

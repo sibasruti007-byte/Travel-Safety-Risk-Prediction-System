@@ -45,17 +45,18 @@ export function RegisterPage() {
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} autoComplete="off" className="space-y-4">
           <div>
             <label htmlFor="register-name" className="block text-sm font-medium mb-1.5">
               Full name
             </label>
             <input
               id="register-name"
+              name="safeway-register-name"
               type="text"
               required
               minLength={2}
-              autoComplete="name"
+              autoComplete="off"
               value={name}
               onChange={(e) => setName(e.target.value)}
               className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0A1628] text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500"
@@ -69,9 +70,10 @@ export function RegisterPage() {
             </label>
             <input
               id="register-email"
+              name="safeway-register-email"
               type="email"
               required
-              autoComplete="email"
+              autoComplete="off"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0A1628] text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500"
