@@ -14,7 +14,7 @@
 2. **Configure environment variables**:
    - Copy `.env.example` values into `backend/.env` and `frontend/.env`.
    - Keys you need to obtain:
-     - `DATABASE_URL`: Create a free PostgreSQL database on [Neon](https://console.neon.tech) and paste the connection string.
+     - `DATABASE_URL`: Create a free MongoDB database on [MongoDB Atlas](https://cloud.mongodb.com) (M0 free tier) and paste the `mongodb+srv://...` connection string (include a database name such as `/safeway`).
      - `JWT_SECRET` & `CRON_SECRET`: Any strong random 32+ character strings.
      - `BREVO_API_KEY` & verified `EMAIL_FROM_ADDRESS`: From [Brevo](https://app.brevo.com) (SMTP & API -> API Keys) for password reset and email alerts.
 
@@ -35,11 +35,11 @@
    npm.cmd test
    ```
 
-## Deploying to Vercel + Neon
+## Deploying to Vercel + MongoDB Atlas
 
 - **Single Vercel Project (Vercel Services, Beta):** Import the repository root into Vercel; `./vercel.json` builds both `frontend` (Vite SPA) and `backend` (Express at `src/index.js`) under one origin (`/api/*` -> backend, `/*` -> frontend).
-- **Environment Variables in Vercel:** Set `DATABASE_URL` (from Neon), `JWT_SECRET`, `CRON_SECRET`, `FRONTEND_URL`, `BREVO_API_KEY`, `EMAIL_FROM_ADDRESS`, and `EMAIL_FROM_NAME`.
-- **Database Schema:** Run `npm.cmd --prefix backend exec prisma db push` and `npm.cmd --prefix backend run seed` against your Neon `DATABASE_URL`.
+- **Environment Variables in Vercel:** Set `DATABASE_URL` (from MongoDB Atlas), `JWT_SECRET`, `CRON_SECRET`, `FRONTEND_URL`, `BREVO_API_KEY`, `EMAIL_FROM_ADDRESS`, and `EMAIL_FROM_NAME`.
+- **Database Schema & Indexes:** Run `npm.cmd --prefix backend run prisma:push` and `npm.cmd --prefix backend run seed` against your MongoDB `DATABASE_URL`.
 
 ## Seeded Demo Accounts (Created by `seed.js`)
 - **Demo Traveler:** `traveler@demo.safeway.dev` / `DemoTraveler123!`

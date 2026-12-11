@@ -59,10 +59,11 @@ export function RegisterPage() {
           >
             <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" aria-hidden="true" />
             <div className="space-y-1">
-              <p className="font-bold">PostgreSQL database not connected yet</p>
+              <p className="font-bold">MongoDB database not connected yet</p>
               <p>
-                Add <code className="font-mono">DATABASE_URL</code> in <code className="font-mono">backend/.env</code>{' '}
-                and run <code className="font-mono">prisma db push</code> to enable registration.
+                Add your MongoDB <code className="font-mono">DATABASE_URL</code> in{' '}
+                <code className="font-mono">backend/.env</code> and run{' '}
+                <code className="font-mono">prisma db push</code> to enable registration.
               </p>
             </div>
           </div>

@@ -8,7 +8,7 @@ function createInMemoryDb() {
   const resetTokens = [];
 
   return {
-    $queryRaw: async () => [{ '?column?': 1 }],
+    $runCommandRaw: async () => ({ ok: 1 }),
     user: {
       findUnique: async ({ where }) => {
         if (where.email) return users.find((u) => u.email === where.email) || null;

@@ -3,7 +3,7 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
+  provider = "mongodb"
   url      = env("DATABASE_URL")
 }
 
@@ -63,30 +63,30 @@ enum ReportStatus {
 }
 
 model User {
-  id                  String              @id @default(cuid())
-  email               String              @unique
+  id                  String               @id @default(auto()) @map("_id") @db.ObjectId
+  email               String               @unique
   passwordHash        String
   name                String
-  role                Role                @default(TRAVELER)
-  isDemo              Boolean             @default(false)
-  createdAt           DateTime            @default(now())
-  updatedAt           DateTime            @updatedAt
+  role                Role                 @default(TRAVELER)
+  isDemo              Boolean              @default(false)
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
 
   resetTokens         PasswordResetToken[]
   travelPlans         TravelPlan[]
   alertSubscriptions  AlertSubscription[]
   notifications       Notification[]
-  userReports         UserReport[]        @relation("ReporterReports")
-  resolvedReports     UserReport[]        @relation("AdminResolvedReports")
-  manualAlerts        Alert[]             @relation("AdminCreatedAlerts")
-  severityOverrides   SeverityOverride[]  @relation("AdminOverrides")
+  userReports         UserReport[]         @relation("ReporterReports")
+  resolvedReports     UserReport[]         @relation("AdminResolvedReports")
+  manualAlerts        Alert[]              @relation("AdminCreatedAlerts")
+  severityOverrides   SeverityOverride[]   @relation("AdminOverrides")
 
   @@index([role])
 }
 
 model PasswordResetToken {
-  id        String    @id @default(cuid())
-  userId    String
+  id        String    @id @default(auto()) @map("_id") @db.ObjectId
+  userId    String    @db.ObjectId
   tokenHash String    @unique
   expiresAt DateTime
   usedAt    DateTime?
@@ -98,20 +98,20 @@ model PasswordResetToken {
 }
 
 model Destination {
-  id                    String              @id @default(cuid())
-  slug                  String              @unique
+  id                    String               @id @default(auto()) @map("_id") @db.ObjectId
+  slug                  String               @unique
   name                  String
   countryName           String
   isoCode               String
   stateDeptTag          String?
   latitude              Float
   longitude             Float
-  timezone              String              @default("UTC")
-  isFeatured            Boolean             @default(false)
+  timezone              String               @default("UTC")
+  isFeatured            Boolean              @default(false)
   safetyChecklistJson   Json?
   emergencyContactsJson Json?
-  createdAt             DateTime            @default(now())
-  updatedAt             DateTime            @updatedAt
+  createdAt             DateTime             @default(now())
+  updatedAt             DateTime             @updatedAt
 
   riskSnapshots         RiskSnapshot[]
   alerts                Alert[]
@@ -128,8 +128,8 @@ model Destination {
 }
 
 model RiskSnapshot {
-  id                  String      @id @default(cuid())
-  destinationId       String
+  id                  String      @id @default(auto()) @map("_id") @db.ObjectId
+  destinationId       String      @db.ObjectId
   overallScore        Int?
   overallLevel        RiskLevel
   weatherLevel        RiskLevel   @default(UNKNOWN)
@@ -154,8 +154,8 @@ model RiskSnapshot {
 }
 
 model Alert {
-  id               String       @id @default(cuid())
-  destinationId    String
+  id               String                    @id @default(auto()) @map("_id") @db.ObjectId
+  destinationId    String                    @db.ObjectId
   externalId       String
   source           FeedSource
   category         RiskCategory
@@ -166,12 +166,12 @@ model Alert {
   publishedAt      DateTime
   lastUpdatedAt    DateTime
   expiresAt        DateTime?
-  isManual         Boolean      @default(false)
-  createdByAdminId String?
-  createdAt        DateTime     @default(now())
+  isManual         Boolean                   @default(false)
+  createdByAdminId String?                   @db.ObjectId
+  createdAt        DateTime                  @default(now())
 
-  destination      Destination  @relation(fields: [destinationId], references: [id], onDelete: Cascade)
-  createdByAdmin   User?        @relation("AdminCreatedAlerts", fields: [createdByAdminId], references: [id], onDelete: SetNull)
+  destination      Destination               @relation(fields: [destinationId], references: [id], onDelete: Cascade)
+  createdByAdmin   User?                     @relation("AdminCreatedAlerts", fields: [createdByAdminId], references: [id], onDelete: SetNull)
   notifications    Notification[]
   deliveryLogs     NotificationDeliveryLog[]
 
@@ -181,13 +181,13 @@ model Alert {
 }
 
 model SeverityOverride {
-  id            String        @id @default(cuid())
-  destinationId String
+  id            String        @id @default(auto()) @map("_id") @db.ObjectId
+  destinationId String        @db.ObjectId
   category      RiskCategory?
   previousLevel RiskLevel
   overrideLevel RiskLevel
   reason        String
-  adminId       String
+  adminId       String        @db.ObjectId
   active        Boolean       @default(true)
   expiresAt     DateTime?
   createdAt     DateTime      @default(now())
@@ -199,7 +199,7 @@ model SeverityOverride {
 }
 
 model FeedSyncLog {
-  id             String     @id @default(cuid())
+  id             String     @id @default(auto()) @map("_id") @db.ObjectId
   source         FeedSource
   status         FeedStatus
   recordsFetched Int        @default(0)
@@ -211,9 +211,9 @@ model FeedSyncLog {
 }
 
 model TravelPlan {
-  id               String      @id @default(cuid())
-  userId           String
-  destinationId    String
+  id               String      @id @default(auto()) @map("_id") @db.ObjectId
+  userId           String      @db.ObjectId
+  destinationId    String      @db.ObjectId
   title            String
   startDate        DateTime
   endDate          DateTime
@@ -231,9 +231,9 @@ model TravelPlan {
 }
 
 model AlertSubscription {
-  id            String         @id @default(cuid())
-  userId        String
-  destinationId String
+  id            String         @id @default(auto()) @map("_id") @db.ObjectId
+  userId        String         @db.ObjectId
+  destinationId String         @db.ObjectId
   categories    RiskCategory[]
   minSeverity   RiskLevel      @default(MODERATE)
   emailEnabled  Boolean        @default(true)
@@ -250,10 +250,10 @@ model AlertSubscription {
 }
 
 model Notification {
-  id            String                    @id @default(cuid())
-  userId        String
-  alertId       String?
-  destinationId String?
+  id            String                    @id @default(auto()) @map("_id") @db.ObjectId
+  userId        String                    @db.ObjectId
+  alertId       String?                   @db.ObjectId
+  destinationId String?                   @db.ObjectId
   title         String
   message       String
   severity      RiskLevel                 @default(MODERATE)
@@ -271,9 +271,9 @@ model Notification {
 }
 
 model NotificationDeliveryLog {
-  id                String          @id @default(cuid())
-  notificationId    String
-  alertId           String?
+  id                String          @id @default(auto()) @map("_id") @db.ObjectId
+  notificationId    String          @db.ObjectId
+  alertId           String?         @db.ObjectId
   channel           DeliveryChannel
   status            DeliveryStatus
   attempts          Int             @default(1)
@@ -290,15 +290,15 @@ model NotificationDeliveryLog {
 }
 
 model UserReport {
-  id            String        @id @default(cuid())
-  userId        String?
-  destinationId String?
+  id            String        @id @default(auto()) @map("_id") @db.ObjectId
+  userId        String?       @db.ObjectId
+  destinationId String?       @db.ObjectId
   category      RiskCategory?
   subject       String
   description   String
   status        ReportStatus  @default(OPEN)
   adminNotes    String?
-  resolvedById  String?
+  resolvedById  String?       @db.ObjectId
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
 

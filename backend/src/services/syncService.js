@@ -195,8 +195,9 @@ export function createSyncService({ db, config, fetchImpl = fetch }) {
       countryName: destination.countryName,
     });
 
+    const isPersistedDest = /^[a-f\d]{24}$/i.test(destination.id || '');
     let overrides = [];
-    if (hasDb() && destination.id && !destination.id.startsWith('dest-')) {
+    if (hasDb() && isPersistedDest) {
       try {
         overrides = await db.severityOverride.findMany({
           where: { destinationId: destination.id, active: true },
@@ -223,8 +224,8 @@ export function createSyncService({ db, config, fetchImpl = fetch }) {
 
     memoryCache.snapshots.set(cacheKey, { computedAt: Date.now(), payload });
 
-    // Persist snapshot & alerts to Postgres when DB is configured and this is a standard (non-dated) refresh
-    if (hasDb() && !startDate && !endDate && destination.id && !destination.id.startsWith('dest-')) {
+    // Persist snapshot & alerts to MongoDB when DB is configured and this is a standard (non-dated) refresh
+    if (hasDb() && !startDate && !endDate && isPersistedDest) {
       try {
         await db.riskSnapshot.create({
           data: {

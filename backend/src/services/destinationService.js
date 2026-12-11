@@ -261,7 +261,7 @@ export function createDestinationService({ db, config, syncService, fetchImpl = 
     const destination = await resolveDestinationBySlug(slug);
     if (!destination) return null;
 
-    if (hasDb() && destination.id && !destination.id.startsWith('dest-')) {
+    if (hasDb() && /^[a-f\d]{24}$/i.test(destination.id || '')) {
       try {
         const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
         const rows = await db.riskSnapshot.findMany({

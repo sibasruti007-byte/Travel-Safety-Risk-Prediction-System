@@ -3,10 +3,10 @@
 ## Stack
 - **Frontend:** React (Vite), React Router, Tailwind CSS, Framer Motion, Lucide Icons
 - **Backend:** Node.js (ESM), Express, REST API, Zod validation, Helmet, CORS, Express Rate Limit
-- **Database:** PostgreSQL (Neon) with Prisma ORM
+- **Database:** MongoDB (MongoDB Atlas) with Prisma ORM
 - **Auth:** JWT in `httpOnly` cookies, `bcrypt`, roles `TRAVELER` and `ADMIN`
 - **Email:** Brevo HTTP API (`POST https://api.brevo.com/v3/smtp/email`) — never SMTP
-- **Deployment:** Vercel (frontend + Express API), Neon (PostgreSQL)
+- **Deployment:** Vercel (frontend + Express API), MongoDB Atlas (database)
 
 ## Windows PowerShell Note
 If PowerShell blocks `npm` (`npm.ps1` execution policy), run `npm.cmd` and `npx.cmd` (or run from Command Prompt / VS Code Tasks).
@@ -21,7 +21,7 @@ If PowerShell blocks `npm` (`npm.ps1` execution policy), run `npm.cmd` and `npx.
 - Frontend tests: `npm.cmd --prefix frontend test`
 - Frontend production build: `npm.cmd --prefix frontend run build`
 - Prisma validate & generate: `npm.cmd --prefix backend run prisma:validate` and `npm.cmd --prefix backend run prisma:generate`
-- Prisma push / migrate: `npm.cmd --prefix backend run prisma:deploy`
+- Prisma push / sync indexes: `npm.cmd --prefix backend run prisma:push`
 - Prisma seed: `npm.cmd --prefix backend run seed`
 
 ## Core Rules & Conventions

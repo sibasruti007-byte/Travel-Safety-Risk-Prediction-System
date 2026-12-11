@@ -69,7 +69,7 @@ export function createApp({
     let database = 'unconfigured';
     if (config.DATABASE_URL) {
       try {
-        await db.$queryRaw`SELECT 1`;
+        await db.$runCommandRaw({ ping: 1 });
         database = 'connected';
       } catch {
         database = 'error';
