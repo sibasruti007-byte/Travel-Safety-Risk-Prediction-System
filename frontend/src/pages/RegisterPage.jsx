@@ -61,9 +61,18 @@ export function RegisterPage() {
             <div className="space-y-1">
               <p className="font-bold">MongoDB database not connected yet</p>
               <p>
-                Add your MongoDB <code className="font-mono">DATABASE_URL</code> in{' '}
-                <code className="font-mono">backend/.env</code> and run{' '}
-                <code className="font-mono">prisma db push</code> to enable registration.
+                Create a free cluster on{' '}
+                <a
+                  href="https://cloud.mongodb.com"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="underline font-bold text-[#1D5FBF] dark:text-blue-300"
+                >
+                  MongoDB Atlas
+                </a>
+                , paste its <code className="font-mono">DATABASE_URL</code> into{' '}
+                <code className="font-mono">backend/.env</code>, and run{' '}
+                <code className="font-mono">npm.cmd --prefix backend run prisma:push</code> to enable registration.
               </p>
             </div>
           </div>

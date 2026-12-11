@@ -65,9 +65,19 @@ export function LoginPage() {
             <div className="space-y-1">
               <p className="font-bold">MongoDB database not connected yet</p>
               <p>
-                Add your MongoDB <code className="font-mono">DATABASE_URL</code> in{' '}
+                Create a free cluster on{' '}
+                <a
+                  href="https://cloud.mongodb.com"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="underline font-bold text-[#1D5FBF] dark:text-blue-300"
+                >
+                  MongoDB Atlas
+                </a>
+                , paste its <code className="font-mono">DATABASE_URL</code> into{' '}
                 <code className="font-mono">backend/.env</code>, then run{' '}
-                <code className="font-mono">prisma db push</code> and <code className="font-mono">seed</code>.
+                <code className="font-mono">npm.cmd --prefix backend run prisma:push</code> and{' '}
+                <code className="font-mono">npm.cmd --prefix backend run seed</code>.
               </p>
             </div>
           </div>
