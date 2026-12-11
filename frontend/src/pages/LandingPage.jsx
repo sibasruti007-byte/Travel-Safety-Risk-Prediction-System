@@ -16,6 +16,7 @@ const DEFAULT_BOARD_ROWS = [
     health: 'UNKNOWN',
     political: 'UNKNOWN',
     overall: 'UNKNOWN',
+    overallScore: null,
   },
   {
     slug: 'lisbon-portugal',
@@ -27,6 +28,7 @@ const DEFAULT_BOARD_ROWS = [
     health: 'UNKNOWN',
     political: 'UNKNOWN',
     overall: 'UNKNOWN',
+    overallScore: null,
   },
   {
     slug: 'reykjavik-iceland',
@@ -38,6 +40,7 @@ const DEFAULT_BOARD_ROWS = [
     health: 'UNKNOWN',
     political: 'UNKNOWN',
     overall: 'UNKNOWN',
+    overallScore: null,
   },
 ];
 
@@ -99,41 +102,80 @@ const CATEGORY_SOURCES = [
   },
 ];
 
-function DestinationSearchForm({ idPrefix, query, onChange, onSubmit, buttonLabel = 'Check risks' }) {
+function DestinationSearchForm({
+  idPrefix,
+  query,
+  onChange,
+  onSubmit,
+  suggestions = [],
+  onSelectSuggestion,
+  buttonLabel = 'Check risks',
+}) {
   return (
-    <form onSubmit={onSubmit} className="flex flex-col sm:flex-row gap-2.5 w-full max-w-xl">
-      <label htmlFor={`${idPrefix}-destination`} className="sr-only">
-        Search destination city or country
-      </label>
-      <div className="relative flex-1">
-        <Search
-          className="w-4 h-4 text-[#4A5568] dark:text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-          aria-hidden="true"
-        />
-        <input
-          id={`${idPrefix}-destination`}
-          type="text"
-          value={query}
-          onChange={(e) => onChange(e.target.value)}
-          placeholder="Enter city or country (e.g. Tokyo, Lisbon)"
-          className="w-full h-12 pl-10 pr-4 rounded-[4px] border-2 border-[#14213D] dark:border-slate-500 bg-white dark:bg-[#1a2333] text-[#14213D] dark:text-white placeholder:text-slate-500 text-base font-medium focus:outline-none focus:ring-2 focus:ring-[#1D5FBF]"
-        />
-      </div>
-      <button
-        type="submit"
-        className="h-12 px-6 rounded-[4px] bg-[#FFC629] hover:bg-[#eab31c] text-[#14213D] border-2 border-[#14213D] font-extrabold text-sm sm:text-base uppercase tracking-wide whitespace-nowrap transition-colors cursor-pointer"
-      >
-        {buttonLabel}
-      </button>
-    </form>
+    <div className="relative w-full max-w-xl">
+      <form onSubmit={onSubmit} className="flex flex-col sm:flex-row gap-2.5 w-full">
+        <label htmlFor={`${idPrefix}-destination`} className="sr-only">
+          Search destination city or country
+        </label>
+        <div className="relative flex-1">
+          <Search
+            className="w-4 h-4 text-[#4A5568] dark:text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+            aria-hidden="true"
+          />
+          <input
+            id={`${idPrefix}-destination`}
+            type="text"
+            autoComplete="off"
+            value={query}
+            onChange={(e) => onChange(e.target.value)}
+            placeholder="Enter city or country (e.g. Tokyo, Lisbon)"
+            className="w-full h-12 pl-10 pr-4 rounded-[4px] border-2 border-[#14213D] dark:border-slate-500 bg-white dark:bg-[#1a2333] text-[#14213D] dark:text-white placeholder:text-slate-500 text-base font-medium focus:outline-none focus:ring-2 focus:ring-[#1D5FBF]"
+          />
+        </div>
+        <button
+          type="submit"
+          className="h-12 px-6 rounded-[4px] bg-[#FFC629] hover:bg-[#eab31c] text-[#14213D] border-2 border-[#14213D] font-extrabold text-sm sm:text-base uppercase tracking-wide whitespace-nowrap transition-colors cursor-pointer"
+        >
+          {buttonLabel}
+        </button>
+      </form>
+
+      {suggestions.length > 0 && onSelectSuggestion && (
+        <ul
+          role="listbox"
+          aria-label="Destination suggestions"
+          className="absolute z-30 left-0 right-0 mt-1 rounded-[4px] border-2 border-[#14213D] dark:border-slate-600 bg-white dark:bg-[#1a2333] divide-y divide-slate-200 dark:divide-slate-700"
+        >
+          {suggestions.map((item) => (
+            <li key={`${item.slug}-${item.latitude}-${item.longitude}`}>
+              <button
+                type="button"
+                onClick={() => onSelectSuggestion(item)}
+                className="w-full px-4 py-2.5 text-left hover:bg-[#EDF2F5] dark:hover:bg-[#232f44] flex items-center justify-between gap-2 text-sm"
+              >
+                <span className="font-bold text-[#14213D] dark:text-white">
+                  {item.name}, {item.countryName}
+                </span>
+                <span className="text-xs font-bold uppercase text-[#4A5568] dark:text-slate-400">
+                  {item.isoCode || 'INTL'}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
 
 export function LandingPage() {
   const navigate = useNavigate();
   const [heroQuery, setHeroQuery] = useState('');
+  const [heroSuggestions, setHeroSuggestions] = useState([]);
   const [closingQuery, setClosingQuery] = useState('');
   const [boardRows, setBoardRows] = useState(DEFAULT_BOARD_ROWS);
+  const [boardStatus, setBoardStatus] = useState('loading');
+  const [lastSyncedAt, setLastSyncedAt] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -151,20 +193,40 @@ export function LandingPage() {
               health: dest.snapshot?.healthLevel || 'UNKNOWN',
               political: dest.snapshot?.politicalLevel || 'UNKNOWN',
               overall: dest.snapshot?.overallLevel || 'UNKNOWN',
+              overallScore: dest.snapshot?.overallScore ?? null,
             }))
           );
+          setLastSyncedAt(data.destinations[0]?.snapshot?.recordedAt || null);
+          setBoardStatus('ready');
+        } else if (active) {
+          setBoardStatus('unavailable');
         }
       })
       .catch(() => {
-        // Keep honest "Not available yet" state when live feed endpoint is not yet populated
+        if (active) setBoardStatus('unavailable');
       });
     return () => {
       active = false;
     };
   }, []);
 
+  useEffect(() => {
+    const trimmed = heroQuery.trim();
+    if (trimmed.length < 2) {
+      setHeroSuggestions([]);
+      return;
+    }
+    const timer = setTimeout(() => {
+      apiFetch(`/api/destinations/search?q=${encodeURIComponent(trimmed)}`)
+        .then((data) => setHeroSuggestions((data.results || []).slice(0, 5)))
+        .catch(() => setHeroSuggestions([]));
+    }, 220);
+    return () => clearTimeout(timer);
+  }, [heroQuery]);
+
   const handleSearchSubmit = (value) => (e) => {
     e.preventDefault();
+    setHeroSuggestions([]);
     const trimmed = value.trim();
     if (!trimmed) {
       navigate('/search');
@@ -173,11 +235,23 @@ export function LandingPage() {
     navigate(`/search?q=${encodeURIComponent(trimmed)}`);
   };
 
+  const handleSelectSuggestion = (item) => {
+    setHeroSuggestions([]);
+    const params = new URLSearchParams({
+      name: item.name,
+      country: item.countryName,
+      iso: item.isoCode || '',
+      lat: String(item.latitude),
+      lon: String(item.longitude),
+    });
+    navigate(`/destinations/${item.slug}?${params.toString()}`);
+  };
+
   return (
     <div className="bg-[#F7F9F8] dark:bg-[#111827] text-[#14213D] dark:text-slate-100">
       {/* HERO */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-14 lg:pt-14 lg:pb-16">
-        <div className="grid grid-cols-1 lg:grid-cols-[410px_1fr] gap-8 lg:gap-10 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-[380px_1fr] gap-8 lg:gap-10 items-start">
           {/* Left column: Headline, plain sentence, destination search */}
           <div className="space-y-6">
             <div className="inline-flex items-center gap-2 border-l-4 border-[#FFC629] pl-3">
@@ -200,31 +274,40 @@ export function LandingPage() {
               query={heroQuery}
               onChange={setHeroQuery}
               onSubmit={handleSearchSubmit(heroQuery)}
+              suggestions={heroSuggestions}
+              onSelectSuggestion={handleSelectSuggestion}
             />
 
             <p className="text-xs font-semibold text-[#4A5568] dark:text-slate-400">
-              Select any destination on the departures board or search by city or country.
+              Click any destination row on the departures board to open its full risk report and official sources.
             </p>
           </div>
 
           {/* Right column: Departure Board */}
           <div className="min-w-0">
             <div className="rounded-[4px] border-2 border-[#14213D] dark:border-slate-600 bg-white dark:bg-[#1a2333] overflow-hidden">
-              <div className="px-4 py-3 border-b-2 border-[#14213D] dark:border-slate-600 bg-[#EDF2F5] dark:bg-[#232f44] flex items-center justify-between gap-4">
+              <div className="px-4 py-3 border-b-2 border-[#14213D] dark:border-slate-600 bg-[#EDF2F5] dark:bg-[#232f44] flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5">
-                  <span className="inline-block w-3 h-3 rounded-[2px] bg-[#FFC629] border border-[#14213D]" aria-hidden="true" />
+                  <span
+                    className="inline-block w-3 h-3 rounded-[2px] bg-[#FFC629] border border-[#14213D]"
+                    aria-hidden="true"
+                  />
                   <h2 className="text-xs sm:text-sm font-extrabold uppercase tracking-[0.12em] text-[#14213D] dark:text-white">
                     Destination Risk Departures
                   </h2>
                 </div>
                 <span className="text-xs font-bold uppercase tracking-wider text-[#4A5568] dark:text-slate-300">
-                  Live Status
+                  {boardStatus === 'loading'
+                    ? 'Checking feeds...'
+                    : lastSyncedAt
+                      ? `Updated ${new Date(lastSyncedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+                      : 'Feed status'}
                 </span>
               </div>
 
               {/* Desktop table header */}
               <div
-                className="hidden md:grid md:grid-cols-[minmax(130px,1.2fr)_repeat(5,minmax(0,1fr))] gap-2 px-4 py-2.5 border-b border-slate-300 dark:border-slate-700 text-[11px] font-extrabold uppercase tracking-wider text-[#4A5568] dark:text-slate-300 bg-[#F7F9F8] dark:bg-[#151e2e]"
+                className="hidden md:grid md:grid-cols-[150px_repeat(5,minmax(0,1fr))] gap-3 px-4 py-2.5 border-b border-slate-300 dark:border-slate-700 text-[11px] font-extrabold uppercase tracking-wider text-[#4A5568] dark:text-slate-300 bg-[#F7F9F8] dark:bg-[#151e2e]"
                 aria-hidden="true"
               >
                 <div>Destination</div>
@@ -250,7 +333,7 @@ export function LandingPage() {
                       className="block px-4 py-3.5 hover:bg-[#EDF2F5] dark:hover:bg-[#232f44] transition-colors focus:outline-none focus:bg-[#EDF2F5] dark:focus:bg-[#232f44]"
                     >
                       {/* Desktop layout */}
-                      <div className="hidden md:grid md:grid-cols-[minmax(130px,1.2fr)_repeat(5,minmax(0,1fr))] gap-2 items-center">
+                      <div className="hidden md:grid md:grid-cols-[150px_repeat(5,minmax(0,1fr))] gap-3 items-center">
                         <div className="min-w-0">
                           <div className="flex items-center gap-2">
                             <span className="px-1.5 py-0.5 rounded-[4px] bg-[#14213D] text-[#FFC629] text-[11px] font-extrabold tracking-wider shrink-0">
@@ -277,8 +360,13 @@ export function LandingPage() {
                         <div>
                           <RiskBadge level={row.political} size="sm" />
                         </div>
-                        <div className="flex justify-end">
+                        <div className="flex flex-col items-end gap-0.5">
                           <RiskBadge level={row.overall} size="sm" />
+                          {row.overallScore !== null && (
+                            <span className="text-[11px] font-bold text-[#4A5568] dark:text-slate-300">
+                              {row.overallScore}/100
+                            </span>
+                          )}
                         </div>
                       </div>
 
@@ -298,7 +386,14 @@ export function LandingPage() {
                               </div>
                             </div>
                           </div>
-                          <RiskBadge level={row.overall} size="sm" />
+                          <div className="flex flex-col items-end gap-0.5">
+                            <RiskBadge level={row.overall} size="sm" />
+                            {row.overallScore !== null && (
+                              <span className="text-[11px] font-bold text-[#4A5568] dark:text-slate-300">
+                                {row.overallScore}/100
+                              </span>
+                            )}
+                          </div>
                         </div>
 
                         <dl className="grid grid-cols-2 gap-x-3 gap-y-2 pt-2 border-t border-slate-200 dark:border-slate-700 text-xs">
@@ -379,14 +474,12 @@ export function LandingPage() {
                       hasNext ? 'border-[#1D5FBF]' : 'border-transparent'
                     }`}
                   >
-                    {/* Desktop connector line between stops */}
                     {hasNext && (
                       <span
                         className="hidden lg:block absolute top-[16px] left-4 -right-8 h-1 bg-[#1D5FBF]"
                         aria-hidden="true"
                       />
                     )}
-                    {/* Route station node */}
                     <span
                       className="absolute -left-[9px] top-0 lg:left-0 lg:top-[10px] w-4 h-4 rounded-[2px] bg-[#FFC629] border-2 border-[#1D5FBF] z-10"
                       aria-hidden="true"

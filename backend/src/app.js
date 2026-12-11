@@ -7,12 +7,16 @@ import { env as defaultEnv } from './config/env.js';
 import { prisma as defaultPrisma } from './lib/prisma.js';
 import { createAuthMiddleware } from './middleware/auth.js';
 import { createAuthRouter } from './routes/auth.js';
+import { createDestinationsRouter } from './routes/destinations.js';
+import { createDestinationService } from './services/destinationService.js';
 import { createEmailService } from './services/emailService.js';
+import { createSyncService } from './services/syncService.js';
 
 export function createApp({
   db = defaultPrisma,
   config = defaultEnv,
   emailService = createEmailService(config),
+  fetchImpl = fetch,
 } = {}) {
   const app = express();
   app.set('trust proxy', 1);
@@ -58,6 +62,8 @@ export function createApp({
   }
 
   const { requireAuth, requireRole } = createAuthMiddleware(config.JWT_SECRET);
+  const syncService = createSyncService({ db, config, fetchImpl });
+  const destinationService = createDestinationService({ db, config, syncService, fetchImpl });
 
   app.get('/api/health', async (_req, res) => {
     let database = 'unconfigured';
@@ -100,6 +106,8 @@ export function createApp({
       requireRole,
     })
   );
+
+  app.use('/api/destinations', createDestinationsRouter({ destinationService }));
 
   app.use((_req, res) => {
     res.status(404).json({ error: 'Endpoint not found' });
