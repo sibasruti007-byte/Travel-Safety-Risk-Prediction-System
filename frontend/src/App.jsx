@@ -5,7 +5,6 @@ import { Navbar } from './components/Navbar.jsx';
 import { ProtectedRoute } from './components/ProtectedRoute.jsx';
 import { AuthProvider } from './context/AuthContext.jsx';
 import { ThemeProvider } from './context/ThemeContext.jsx';
-import { DashboardSkeletonPage } from './pages/DashboardSkeletonPage.jsx';
 import { DestinationStatusPage } from './pages/DestinationStatusPage.jsx';
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage.jsx';
 import { LandingPage } from './pages/LandingPage.jsx';
@@ -13,6 +12,7 @@ import { LoginPage } from './pages/LoginPage.jsx';
 import { RegisterPage } from './pages/RegisterPage.jsx';
 import { ResetPasswordPage } from './pages/ResetPasswordPage.jsx';
 import { SearchPage } from './pages/SearchPage.jsx';
+import { WorkspacePage } from './pages/WorkspacePage.jsx';
 
 export function AppRoutes() {
   return (
@@ -31,7 +31,7 @@ export function AppRoutes() {
             path="/dashboard"
             element={
               <ProtectedRoute>
-                <DashboardSkeletonPage section="Traveler Workspace" />
+                <WorkspacePage section="Traveler Workspace" />
               </ProtectedRoute>
             }
           />
@@ -39,7 +39,7 @@ export function AppRoutes() {
             path="/admin"
             element={
               <ProtectedRoute requiredRole="ADMIN">
-                <DashboardSkeletonPage section="Admin Control Panel" />
+                <WorkspacePage section="Admin Control Panel" />
               </ProtectedRoute>
             }
           />

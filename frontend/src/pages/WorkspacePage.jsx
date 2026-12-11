@@ -1,6 +1,6 @@
 import { useAuth } from '../context/AuthContext.jsx';
 
-export function DashboardSkeletonPage({ section = 'Traveler Workspace' }) {
+export function WorkspacePage({ section = 'Traveler Workspace' }) {
   const { user } = useAuth();
 
   return (
@@ -15,8 +15,8 @@ export function DashboardSkeletonPage({ section = 'Traveler Workspace' }) {
           {user?.isDemo && ' [Demo Account]'}
         </p>
         <p className="text-sm text-[#4A5568] dark:text-slate-400 pt-2">
-          Your account is active. Destination risk feeds, trip plans, and alert preferences will appear here once data
-          sources are connected.
+          Your account is active. Saved travel plans, destination alerts, and administration tools will appear here as
+          you use the system.
         </p>
       </div>
     </div>
