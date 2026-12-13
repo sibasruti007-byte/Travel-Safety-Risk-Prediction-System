@@ -152,7 +152,6 @@ function BoardStatusCell({
   align = 'left',
   dropUp = false,
   badgeClass = 'w-full justify-start',
-  extraFooter = null,
 }) {
   const alignClass = align === 'right' ? 'right-0' : 'left-0';
   const verticalClass = dropUp ? 'bottom-full mb-2' : 'top-full mt-2';
@@ -162,22 +161,21 @@ function BoardStatusCell({
       <div className="rounded-[4px] transition-all duration-150 group-hover/cell:-translate-y-[1px] motion-reduce:group-hover/cell:translate-y-0 group-hover/cell:ring-2 group-hover/cell:ring-[#14213D] dark:group-hover/cell:ring-white">
         <RiskBadge level={level} size="sm" className={badgeClass} />
       </div>
-      {extraFooter}
 
       <div
         role="tooltip"
-        className={`hidden md:block pointer-events-none opacity-0 group-hover/cell:opacity-100 group-focus-within/cell:opacity-100 transition-opacity duration-150 absolute ${verticalClass} ${alignClass} z-40 w-64 rounded-[4px] border-2 border-[#14213D] dark:border-slate-500 bg-white dark:bg-[#111827] p-3 text-left text-xs text-[#14213D] dark:text-slate-100`}
+        className={`hidden md:block pointer-events-none opacity-0 group-hover/cell:opacity-100 group-focus-within/cell:opacity-100 transition-opacity duration-150 absolute ${verticalClass} ${alignClass} z-40 w-72 sm:w-80 rounded-[4px] border-2 border-[#14213D] dark:border-slate-500 bg-white dark:bg-[#111827] p-3.5 text-left text-xs sm:text-sm text-[#14213D] dark:text-slate-100`}
       >
-        <div className="flex items-center justify-between gap-2 pb-1.5 mb-1.5 border-b border-slate-200 dark:border-slate-700">
-          <span className="font-extrabold uppercase tracking-wider text-[11px]">{info.title}</span>
+        <div className="flex items-center justify-between gap-2 pb-1.5 mb-2 border-b border-slate-200 dark:border-slate-700">
+          <span className="font-extrabold uppercase tracking-wider text-xs">{info.title}</span>
           {info.score !== null && (
-            <span className="px-1.5 py-0.5 rounded-[4px] bg-[#EDF2F5] dark:bg-slate-800 font-extrabold text-[11px]">
+            <span className="px-2 py-0.5 rounded-[4px] bg-[#EDF2F5] dark:bg-slate-800 font-extrabold text-xs">
               {info.score}/100
             </span>
           )}
         </div>
         <p className="text-[#14213D] dark:text-slate-200 leading-snug">{info.reason}</p>
-        <p className="mt-1.5 text-[10px] font-bold uppercase tracking-wider text-[#1D5FBF] dark:text-blue-400">
+        <p className="mt-2 text-[11px] font-bold uppercase tracking-wider text-[#1D5FBF] dark:text-blue-400">
           Source: {info.sourceName}
         </p>
       </div>
@@ -335,10 +333,10 @@ export function LandingPage() {
   return (
     <div className="bg-[#F7F9F8] dark:bg-[#111827] text-[#14213D] dark:text-slate-100">
       {/* HERO */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-14 lg:pt-14 lg:pb-16">
-        <div className="grid grid-cols-1 xl:grid-cols-[360px_1fr] gap-8 xl:gap-10 items-start">
-          {/* Left column: Headline, plain sentence, destination search */}
-          <div className="space-y-6">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-14 lg:pt-12 lg:pb-16">
+        <div className="grid grid-cols-1 gap-8 items-start">
+          {/* Top hero intro & search */}
+          <div className="space-y-5 max-w-2xl">
             <div className="inline-flex items-center gap-2 border-l-4 border-[#FFC629] pl-3">
               <span className="text-xs font-extrabold uppercase tracking-[0.14em] text-[#1D5FBF] dark:text-blue-400">
                 Pre-Departure Risk Board
@@ -392,7 +390,7 @@ export function LandingPage() {
 
               {/* Desktop table header */}
               <div
-                className="hidden md:grid md:grid-cols-[minmax(140px,1.25fr)_repeat(5,minmax(96px,1fr))] gap-2 xl:gap-3 px-4 py-2.5 border-b border-slate-300 dark:border-slate-700 text-[11px] font-extrabold uppercase tracking-wider text-[#4A5568] dark:text-slate-300 bg-[#F7F9F8] dark:bg-[#151e2e]"
+                className="hidden md:grid md:grid-cols-[minmax(160px,1.25fr)_repeat(4,minmax(110px,1fr))_minmax(150px,1.1fr)] gap-3 px-4 py-2.5 border-b border-slate-300 dark:border-slate-700 text-[11px] font-extrabold uppercase tracking-wider text-[#4A5568] dark:text-slate-300 bg-[#F7F9F8] dark:bg-[#151e2e]"
                 aria-hidden="true"
               >
                 <div>Destination</div>
@@ -423,7 +421,7 @@ export function LandingPage() {
                         }`}
                       >
                         {/* Desktop layout */}
-                        <div className="hidden md:grid md:grid-cols-[minmax(140px,1.25fr)_repeat(5,minmax(96px,1fr))] gap-2 xl:gap-3 items-center">
+                        <div className="hidden md:grid md:grid-cols-[minmax(160px,1.25fr)_repeat(4,minmax(110px,1fr))_minmax(150px,1.1fr)] gap-3 items-center">
                           <div className="min-w-0">
                             <div className="flex items-center gap-2">
                               <span className="px-1.5 py-0.5 rounded-[4px] bg-[#14213D] text-[#FFC629] text-[11px] font-extrabold tracking-wider shrink-0">
@@ -442,20 +440,22 @@ export function LandingPage() {
                           <BoardStatusCell level={row.disasters} info={row.info.disasters} dropUp={isLastRow} />
                           <BoardStatusCell level={row.health} info={row.info.health} dropUp={isLastRow} />
                           <BoardStatusCell level={row.political} info={row.info.political} dropUp={isLastRow} />
-                          <BoardStatusCell
-                            level={row.overall}
-                            info={row.info.overall}
-                            align="right"
-                            dropUp={isLastRow}
-                            badgeClass="w-full justify-center"
-                            extraFooter={
-                              row.overallScore !== null && (
-                                <div className="text-[11px] font-bold text-[#4A5568] dark:text-slate-300 text-right mt-0.5">
-                                  {row.overallScore}/100
-                                </div>
-                              )
-                            }
-                          />
+                          <div className="flex items-center justify-end gap-2">
+                            <div className="flex-1 min-w-[92px]">
+                              <BoardStatusCell
+                                level={row.overall}
+                                info={row.info.overall}
+                                align="right"
+                                dropUp={isLastRow}
+                                badgeClass="w-full justify-center"
+                              />
+                            </div>
+                            {row.overallScore !== null && (
+                              <span className="text-xs font-extrabold text-[#4A5568] dark:text-slate-300 tabular-nums shrink-0">
+                                {row.overallScore}/100
+                              </span>
+                            )}
+                          </div>
                         </div>
 
                         {/* Mobile stacked block layout (<768px / 375px) */}
