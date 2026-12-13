@@ -21,9 +21,14 @@ export function createApp({
   const app = express();
   app.set('trust proxy', 1);
 
-  const allowedOrigins = config.FRONTEND_URL.split(',')
-    .map((origin) => origin.trim())
-    .filter(Boolean);
+  const allowedOrigins = [
+    ...config.FRONTEND_URL.split(',').map((origin) => origin.trim()),
+    process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : '',
+    process.env.VERCEL_BRANCH_URL ? `https://${process.env.VERCEL_BRANCH_URL}` : '',
+    process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      : '',
+  ].filter(Boolean);
 
   app.use(helmet());
   app.use(
