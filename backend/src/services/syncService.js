@@ -92,14 +92,13 @@ export const DEFAULT_DESTINATIONS = [
 ];
 
 export function createSyncService({ db, config, fetchImpl = fetch }) {
-  // In-memory TTL cache for global feeds and snapshot evaluation when DB is not yet configured
   const memoryCache = {
     globalFeeds: {
       GDACS: { data: null, fetchedAt: 0, error: null },
       STATE_DEPT: { data: null, fetchedAt: 0, error: null },
       WHO_DON: { data: null, fetchedAt: 0, error: null },
     },
-    snapshots: new Map(), // key -> { computedAt, payload }
+    snapshots: new Map(),
     destinations: new Map(DEFAULT_DESTINATIONS.map((d) => [d.slug, d])),
     countryInfo: new Map(),
   };
@@ -119,7 +118,6 @@ export function createSyncService({ db, config, fetchImpl = fetch }) {
         },
       });
     } catch {
-      // Do not fail user requests if sync log write fails
     }
   }
 
@@ -224,7 +222,6 @@ export function createSyncService({ db, config, fetchImpl = fetch }) {
 
     memoryCache.snapshots.set(cacheKey, { computedAt: Date.now(), payload });
 
-    // Persist snapshot & alerts to MongoDB when DB is configured and this is a standard (non-dated) refresh
     if (hasDb() && !startDate && !endDate && isPersistedDest) {
       try {
         await db.riskSnapshot.create({
@@ -277,7 +274,6 @@ export function createSyncService({ db, config, fetchImpl = fetch }) {
           });
         }
       } catch {
-        // Keep returning evaluated live snapshot even if persistence fails
       }
     }
 

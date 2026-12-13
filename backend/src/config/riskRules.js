@@ -1,8 +1,3 @@
-/**
- * Explainable Rule-Based Travel Risk Configuration (NO AI/ML).
- * Single source of truth for category weights, thresholds, and scoring rules.
- */
-
 export const RISK_WEIGHTS = {
   POLITICAL: 30,
   WEATHER: 25,
@@ -23,12 +18,12 @@ export const LEVEL_RANK = {
 };
 
 export const FEED_TTL_MS = {
-  OPEN_METEO: 3 * 60 * 60 * 1000, // 3 hours
-  GDACS: 6 * 60 * 60 * 1000, // 6 hours
-  USGS: 6 * 60 * 60 * 1000, // 6 hours
-  STATE_DEPT: 24 * 60 * 60 * 1000, // 24 hours
-  WHO_DON: 24 * 60 * 60 * 1000, // 24 hours
-  RELIEFWEB: 12 * 60 * 60 * 1000, // 12 hours
+  OPEN_METEO: 3 * 60 * 60 * 1000,
+  GDACS: 6 * 60 * 60 * 1000,
+  USGS: 6 * 60 * 60 * 1000,
+  STATE_DEPT: 24 * 60 * 60 * 1000,
+  WHO_DON: 24 * 60 * 60 * 1000,
+  RELIEFWEB: 12 * 60 * 60 * 1000,
 };
 
 export const STATE_DEPT_LEVEL_MAP = {
@@ -38,7 +33,6 @@ export const STATE_DEPT_LEVEL_MAP = {
   4: { level: 'HIGH', score: 95, label: 'Level 4: Do Not Travel' },
 };
 
-// WMO Weather interpretation codes (Open-Meteo)
 export const SEVERE_WMO_CODES_HIGH = new Set([65, 67, 75, 82, 86, 95, 96, 99]);
 export const MODERATE_WMO_CODES = new Set([55, 57, 63, 66, 73, 77, 81, 85]);
 

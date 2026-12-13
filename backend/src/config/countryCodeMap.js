@@ -1,7 +1,3 @@
-/**
- * Mapping between ISO 3166-1 alpha-2 codes and US Department of State
- * cadataapi.state.gov country tags (which largely follow FIPS 10-4 / custom tags).
- */
 export const ISO_TO_STATE_DEPT_TAG = {
   AF: 'AF',
   AL: 'AL',
@@ -132,17 +128,12 @@ function normalizeText(value) {
     .trim();
 }
 
-/**
- * Matches a US State Dept advisory record to a destination using explicit tag mapping first,
- * then ISO code, then country name prefix in the advisory Title.
- */
 export function findAdvisoryForCountry(advisories, { isoCode, countryName, stateDeptTag } = {}) {
   if (!Array.isArray(advisories) || advisories.length === 0) return null;
 
   const expectedTag = (stateDeptTag || isoToStateDeptTag(isoCode) || '').toUpperCase();
   const normalizedCountry = normalizeText(countryName);
 
-  // 1. Exact Category / tag match (cadataapi uses Category array like ["JA"])
   if (expectedTag) {
     const tagMatch = advisories.find((item) => {
       const cats = Array.isArray(item.Category)
@@ -155,7 +146,6 @@ export function findAdvisoryForCountry(advisories, { isoCode, countryName, state
     if (tagMatch) return tagMatch;
   }
 
-  // 2. Fallback: title prefix ("Japan - Level 1: Exercise Normal Precautions")
   if (normalizedCountry) {
     return (
       advisories.find((item) => {

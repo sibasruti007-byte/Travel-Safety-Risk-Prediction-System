@@ -76,7 +76,6 @@ describe('Explainable Risk Engine', () => {
       whoDonResult: okHealthLow,
     });
 
-    // (30*15 + 25*12 + 25*10 + 20*10) / 100 = (450+300+250+200)/100 = 12
     expect(result.overallScore).toBe(12);
     expect(result.overallLevel).toBe('LOW');
     expect(result.dataCompleteness).toBe(100);

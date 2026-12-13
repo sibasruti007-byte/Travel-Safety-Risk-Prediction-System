@@ -105,9 +105,6 @@ function summarizeCategory(result, category, fallbackName, fallbackUrl, reasonBu
   };
 }
 
-/**
- * Deterministic, explainable rule-based risk calculation.
- */
 export function computeDestinationRisk({
   weatherResult,
   gdacsResult,
@@ -153,7 +150,6 @@ export function computeDestinationRisk({
     POLITICAL: political,
   };
 
-  // Apply active admin category overrides
   for (const ov of overrides) {
     if (ov.active && ov.category && categories[ov.category]) {
       const cat = categories[ov.category];
@@ -164,7 +160,6 @@ export function computeDestinationRisk({
     }
   }
 
-  // Re-normalize weights across known categories only (missing data NEVER lowers score)
   let weightedSum = 0;
   let activeWeightSum = 0;
   const knownEntries = [];
@@ -182,7 +177,6 @@ export function computeDestinationRisk({
   let overallScore = activeWeightSum > 0 ? Math.round(weightedSum / activeWeightSum) : null;
   let overallLevel = overallScore !== null ? scoreToLevel(overallScore) : 'UNKNOWN';
 
-  // Rule: Any HIGH category makes overall level at least HIGH
   const highCategories = knownEntries.filter((c) => c.level === 'HIGH');
   const escalatedByHighCategory = highCategories.length > 0 && overallLevel !== 'HIGH';
   if (highCategories.length > 0) {
@@ -192,7 +186,6 @@ export function computeDestinationRisk({
     }
   }
 
-  // Apply active overall override if present
   const overallOverride = overrides.find((ov) => ov.active && !ov.category);
   if (overallOverride) {
     overallLevel = overallOverride.overrideLevel;
