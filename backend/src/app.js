@@ -144,15 +144,22 @@ export function createApp({
     if (err.message === 'Origin not allowed by CORS') {
       return res.status(403).json({ error: err.message });
     }
+    const errMsg = err?.message || '';
     const isDbError =
       err?.name === 'PrismaClientInitializationError' ||
-      ['P1001', 'P1002', 'P1003', 'P1012'].includes(err?.errorCode) ||
-      /Environment variable not found:\s*DATABASE_URL/i.test(err?.message || '');
+      err?.name === 'PrismaClientUnknownRequestError' ||
+      (err?.name === 'PrismaClientKnownRequestError' && /^P1\d{3}$|^P2010$/.test(err?.code || '')) ||
+      ['P1000', 'P1001', 'P1002', 'P1003', 'P1012', 'P1013', 'P1017'].includes(err?.errorCode || err?.code) ||
+      /Environment variable not found:\s*DATABASE_URL|ConnectorError|AuthenticationFailed|SCRAM failure|Server selection timeout/i.test(
+        errMsg
+      );
     if (isDbError) {
+      const isAuthFail = /AuthenticationFailed|SCRAM failure|bad auth/i.test(errMsg);
       return res.status(503).json({
-        error:
-          'Database connection is unavailable or unconfigured. Verify DATABASE_URL in backend/.env and run prisma db push.',
-        code: 'DB_UNAVAILABLE',
+        error: isAuthFail
+          ? 'MongoDB authentication failed. Replace <db_password> in DATABASE_URL (backend/.env) with your actual Atlas database password.'
+          : 'Database connection is unavailable or unconfigured. Verify DATABASE_URL in backend/.env and run prisma db push.',
+        code: isAuthFail ? 'DB_AUTH_FAILED' : 'DB_UNAVAILABLE',
       });
     }
     const status = err.status || 500;

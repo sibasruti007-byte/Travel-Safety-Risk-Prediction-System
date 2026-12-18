@@ -233,4 +233,36 @@ describe('Phase 1 Auth & RBAC API', () => {
     expect(blockedRes.status).toBe(403);
     expect(blockedRes.body.error).toBe('Origin not allowed by CORS');
   });
+
+  it('returns clean 503 DB_AUTH_FAILED without leaking Prisma internals on MongoDB SCRAM auth failure', async () => {
+    const failingDb = {
+      ...db,
+      user: {
+        ...db.user,
+        findUnique: async () => {
+          const err = new Error(
+            'Invalid `prisma.user.findUnique()` invocation: ConnectorError(AuthenticationFailed { user: "SCRAM failure: bad auth" })'
+          );
+          err.name = 'PrismaClientUnknownRequestError';
+          throw err;
+        },
+      },
+    };
+
+    const failingApp = createApp({
+      db: failingDb,
+      config: testConfig,
+      emailService: { sendPasswordResetEmail: vi.fn() },
+    });
+
+    const res = await request(failingApp).post('/api/auth/login').send({
+      email: 'traveler@demo.safeway.dev',
+      password: 'DemoTraveler123!',
+    });
+
+    expect(res.status).toBe(503);
+    expect(res.body.code).toBe('DB_AUTH_FAILED');
+    expect(res.body.error).not.toContain('prisma.user.findUnique');
+    expect(res.body.error).toContain('MongoDB authentication failed');
+  });
 });
