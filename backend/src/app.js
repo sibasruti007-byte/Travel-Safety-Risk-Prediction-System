@@ -21,25 +21,47 @@ export function createApp({
   const app = express();
   app.set('trust proxy', 1);
 
-  const allowedOrigins = [
-    ...config.FRONTEND_URL.split(',').map((origin) => origin.trim()),
-    process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : '',
-    process.env.VERCEL_BRANCH_URL ? `https://${process.env.VERCEL_BRANCH_URL}` : '',
-    process.env.VERCEL_PROJECT_PRODUCTION_URL
-      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-      : '',
-  ].filter(Boolean);
+  const allowedOrigins = new Set(
+    [
+      ...config.FRONTEND_URL.split(',').map((origin) => origin.trim().replace(/\/$/, '')),
+      process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : '',
+      process.env.VERCEL_BRANCH_URL ? `https://${process.env.VERCEL_BRANCH_URL}` : '',
+      process.env.VERCEL_PROJECT_PRODUCTION_URL
+        ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+        : '',
+    ].filter(Boolean)
+  );
+
+  const isAllowedOrigin = (origin, req) => {
+    if (!origin) return true;
+    const normalized = origin.replace(/\/$/, '');
+    if (allowedOrigins.has(normalized)) return true;
+
+    const forwardedHost = (req.get('x-forwarded-host') || req.get('host') || '').split(',')[0].trim();
+    const forwardedProto = (req.get('x-forwarded-proto') || req.protocol || 'https').split(',')[0].trim();
+    if (forwardedHost && (normalized === `${forwardedProto}://${forwardedHost}` || normalized === `https://${forwardedHost}`)) {
+      return true;
+    }
+
+    if (config.NODE_ENV !== 'production' && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(normalized)) {
+      return true;
+    }
+
+    if (process.env.VERCEL && /^https:\/\/travel-safety-risk-prediction-[a-z0-9-]+\.vercel\.app$/.test(normalized)) {
+      return true;
+    }
+
+    return false;
+  };
 
   app.use(helmet());
   app.use(
-    cors({
-      origin(origin, callback) {
-        if (!origin || allowedOrigins.includes(origin)) {
-          return callback(null, true);
-        }
-        return callback(new Error('Origin not allowed by CORS'));
-      },
-      credentials: true,
+    cors((req, callback) => {
+      const origin = req.get('origin');
+      if (isAllowedOrigin(origin, req)) {
+        return callback(null, { origin: true, credentials: true });
+      }
+      return callback(new Error('Origin not allowed by CORS'));
     })
   );
   app.use(express.json({ limit: '100kb' }));

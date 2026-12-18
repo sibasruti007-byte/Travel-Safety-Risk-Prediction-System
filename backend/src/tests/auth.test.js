@@ -214,4 +214,23 @@ describe('Phase 1 Auth & RBAC API', () => {
     expect(res.body.error).not.toContain('prisma.user.findUnique');
     expect(res.body.error).toContain('DATABASE_URL');
   });
+
+  it('allows same-origin forwarded host and blocks untrusted external CORS origins', async () => {
+    const sameOriginRes = await request(app)
+      .get('/api/health')
+      .set('Origin', 'https://travel-safety-risk-prediction-syste.vercel.app')
+      .set('X-Forwarded-Host', 'travel-safety-risk-prediction-syste.vercel.app')
+      .set('X-Forwarded-Proto', 'https');
+    expect(sameOriginRes.status).toBe(200);
+    expect(sameOriginRes.headers['access-control-allow-origin']).toBe(
+      'https://travel-safety-risk-prediction-syste.vercel.app'
+    );
+
+    const blockedRes = await request(app)
+      .get('/api/health')
+      .set('Origin', 'https://evil-untrusted.example')
+      .set('Host', 'travel-safety-risk-prediction-syste.vercel.app');
+    expect(blockedRes.status).toBe(403);
+    expect(blockedRes.body.error).toBe('Origin not allowed by CORS');
+  });
 });
