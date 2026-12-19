@@ -1,8 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
+  Bell,
+  CalendarClock,
   Compass,
+  Flag,
   LayoutDashboard,
+  LifeBuoy,
   LogIn,
   LogOut,
   Menu,
@@ -10,6 +14,7 @@ import {
   PlaneTakeoff,
   Search,
   ShieldAlert,
+  SlidersHorizontal,
   Sun,
   UserPlus,
   X,
@@ -86,7 +91,7 @@ export function Navbar() {
           <span>SafeWay</span>
         </Link>
 
-        <div className="hidden md:flex items-center gap-6 text-sm font-semibold text-[#14213D] dark:text-slate-200">
+        <div className="hidden md:flex items-center gap-5 text-sm font-semibold text-[#14213D] dark:text-slate-200">
           <a href="/#trip-timeline" className="hover:text-[#1D5FBF] dark:hover:text-blue-400 transition-colors">
             Trip timeline
           </a>
@@ -96,10 +101,24 @@ export function Navbar() {
           <Link to="/search" className="hover:text-[#1D5FBF] dark:hover:text-blue-400 transition-colors">
             Search
           </Link>
+          <Link to="/safety" className="hover:text-[#1D5FBF] dark:hover:text-blue-400 transition-colors">
+            Safety guide
+          </Link>
+          <Link to="/report" className="hover:text-[#1D5FBF] dark:hover:text-blue-400 transition-colors">
+            Report
+          </Link>
           {user && (
-            <Link to="/dashboard" className="hover:text-[#1D5FBF] dark:hover:text-blue-400 transition-colors">
-              Dashboard
-            </Link>
+            <>
+              <Link to="/trips" className="hover:text-[#1D5FBF] dark:hover:text-blue-400 transition-colors">
+                Trips
+              </Link>
+              <Link to="/notifications" className="hover:text-[#1D5FBF] dark:hover:text-blue-400 transition-colors">
+                Notifications
+              </Link>
+              <Link to="/dashboard" className="hover:text-[#1D5FBF] dark:hover:text-blue-400 transition-colors">
+                Dashboard
+              </Link>
+            </>
           )}
           {user?.role === 'ADMIN' && (
             <Link to="/admin" className="inline-flex items-center gap-1 text-[#1D5FBF] dark:text-amber-400">
@@ -166,36 +185,78 @@ export function Navbar() {
                   <span>Search</span>
                 </Link>
                 <Link
-                  to="/destinations/tokyo-japan"
+                  to="/safety"
                   onClick={() => setActivePopover(null)}
                   className="p-2.5 rounded-[4px] hover:bg-[#EDF2F5] dark:hover:bg-[#232f44] flex flex-col items-center gap-1.5"
                 >
-                  <Compass className="w-4 h-4 text-[#1D5FBF] dark:text-blue-400" aria-hidden="true" />
-                  <span>Tokyo</span>
+                  <LifeBuoy className="w-4 h-4 text-[#1D5FBF] dark:text-blue-400" aria-hidden="true" />
+                  <span>Safety</span>
                 </Link>
                 <Link
-                  to={user ? '/dashboard' : '/login'}
+                  to={user ? '/trips' : '/login'}
                   onClick={() => setActivePopover(null)}
                   className="p-2.5 rounded-[4px] hover:bg-[#EDF2F5] dark:hover:bg-[#232f44] flex flex-col items-center gap-1.5"
                 >
-                  <LayoutDashboard className="w-4 h-4 text-[#1D5FBF] dark:text-blue-400" aria-hidden="true" />
-                  <span>Workspace</span>
+                  <CalendarClock className="w-4 h-4 text-[#1D5FBF] dark:text-blue-400" aria-hidden="true" />
+                  <span>Trips</span>
                 </Link>
                 <Link
-                  to="/login"
+                  to={user ? '/alerts/settings' : '/login'}
                   onClick={() => setActivePopover(null)}
                   className="p-2.5 rounded-[4px] hover:bg-[#EDF2F5] dark:hover:bg-[#232f44] flex flex-col items-center gap-1.5"
                 >
-                  <LogIn className="w-4 h-4 text-[#1D5FBF] dark:text-blue-400" aria-hidden="true" />
-                  <span>Sign in</span>
+                  <SlidersHorizontal className="w-4 h-4 text-[#1D5FBF] dark:text-blue-400" aria-hidden="true" />
+                  <span>Alerts</span>
                 </Link>
                 <Link
-                  to="/register"
+                  to={user ? '/notifications' : '/login'}
                   onClick={() => setActivePopover(null)}
                   className="p-2.5 rounded-[4px] hover:bg-[#EDF2F5] dark:hover:bg-[#232f44] flex flex-col items-center gap-1.5"
                 >
-                  <UserPlus className="w-4 h-4 text-[#1D5FBF] dark:text-blue-400" aria-hidden="true" />
-                  <span>Register</span>
+                  <Bell className="w-4 h-4 text-[#1D5FBF] dark:text-blue-400" aria-hidden="true" />
+                  <span>Inbox</span>
+                </Link>
+                <Link
+                  to={user ? '/dashboard' : '/destinations/tokyo-japan'}
+                  onClick={() => setActivePopover(null)}
+                  className="p-2.5 rounded-[4px] hover:bg-[#EDF2F5] dark:hover:bg-[#232f44] flex flex-col items-center gap-1.5"
+                >
+                  {user ? (
+                    <>
+                      <LayoutDashboard className="w-4 h-4 text-[#1D5FBF] dark:text-blue-400" aria-hidden="true" />
+                      <span>Workspace</span>
+                    </>
+                  ) : (
+                    <>
+                      <Compass className="w-4 h-4 text-[#1D5FBF] dark:text-blue-400" aria-hidden="true" />
+                      <span>Tokyo</span>
+                    </>
+                  )}
+                </Link>
+                <Link
+                  to="/report"
+                  onClick={() => setActivePopover(null)}
+                  className="p-2.5 rounded-[4px] hover:bg-[#EDF2F5] dark:hover:bg-[#232f44] flex flex-col items-center gap-1.5"
+                >
+                  <Flag className="w-4 h-4 text-[#1D5FBF] dark:text-blue-400" aria-hidden="true" />
+                  <span>Report</span>
+                </Link>
+                <Link
+                  to={user?.role === 'ADMIN' ? '/admin' : '/login'}
+                  onClick={() => setActivePopover(null)}
+                  className="p-2.5 rounded-[4px] hover:bg-[#EDF2F5] dark:hover:bg-[#232f44] flex flex-col items-center gap-1.5"
+                >
+                  {user?.role === 'ADMIN' ? (
+                    <>
+                      <ShieldAlert className="w-4 h-4 text-[#1D5FBF] dark:text-blue-400" aria-hidden="true" />
+                      <span>Admin</span>
+                    </>
+                  ) : (
+                    <>
+                      <LogIn className="w-4 h-4 text-[#1D5FBF] dark:text-blue-400" aria-hidden="true" />
+                      <span>Sign in</span>
+                    </>
+                  )}
                 </Link>
               </div>
             </div>
@@ -321,6 +382,20 @@ export function Navbar() {
           >
             Search destinations
           </Link>
+          <Link
+            to="/safety"
+            onClick={() => setMenuOpen(false)}
+            className="block py-1.5 text-sm font-semibold text-[#14213D] dark:text-slate-200"
+          >
+            Safety guide & contacts
+          </Link>
+          <Link
+            to="/report"
+            onClick={() => setMenuOpen(false)}
+            className="block py-1.5 text-sm font-semibold text-[#14213D] dark:text-slate-200"
+          >
+            Report an issue
+          </Link>
           {!user ? (
             <div className="pt-2 flex flex-col gap-2">
               <Link
@@ -339,7 +414,28 @@ export function Navbar() {
               </Link>
             </div>
           ) : (
-            <div className="pt-2 space-y-2">
+            <div className="pt-2 space-y-2 border-t border-slate-200 dark:border-slate-700">
+              <Link
+                to="/trips"
+                onClick={() => setMenuOpen(false)}
+                className="block py-1.5 text-sm font-semibold text-[#14213D] dark:text-slate-200"
+              >
+                Travel plans
+              </Link>
+              <Link
+                to="/alerts/settings"
+                onClick={() => setMenuOpen(false)}
+                className="block py-1.5 text-sm font-semibold text-[#14213D] dark:text-slate-200"
+              >
+                Alert settings
+              </Link>
+              <Link
+                to="/notifications"
+                onClick={() => setMenuOpen(false)}
+                className="block py-1.5 text-sm font-semibold text-[#14213D] dark:text-slate-200"
+              >
+                Notifications
+              </Link>
               <Link
                 to="/dashboard"
                 onClick={() => setMenuOpen(false)}
@@ -347,6 +443,15 @@ export function Navbar() {
               >
                 Dashboard ({user.role})
               </Link>
+              {user.role === 'ADMIN' && (
+                <Link
+                  to="/admin"
+                  onClick={() => setMenuOpen(false)}
+                  className="block py-1.5 text-sm font-semibold text-[#1D5FBF] dark:text-amber-400"
+                >
+                  Admin panel
+                </Link>
+              )}
               <button
                 type="button"
                 onClick={handleLogout}

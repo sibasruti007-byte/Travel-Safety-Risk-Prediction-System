@@ -114,7 +114,7 @@ describe('Phase 2 Destinations & Live Adapters API', () => {
     const res = await request(app).get('/api/destinations/featured');
 
     expect(res.status).toBe(200);
-    expect(res.body.destinations).toHaveLength(3);
+    expect(res.body.destinations).toHaveLength(6);
     const tokyo = res.body.destinations.find((d) => d.slug === 'tokyo-japan');
     const reykjavik = res.body.destinations.find((d) => d.slug === 'reykjavik-iceland');
     expect(tokyo.snapshot.overallLevel).toBe('LOW');

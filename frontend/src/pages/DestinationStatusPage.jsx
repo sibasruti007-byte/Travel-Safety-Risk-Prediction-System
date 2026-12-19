@@ -1,8 +1,13 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { ExternalLink, Phone, ShieldAlert } from 'lucide-react';
+import { BellPlus, CalendarPlus, CloudRain, ExternalLink, Phone, ShieldAlert, Thermometer, Wind } from 'lucide-react';
 import { apiFetch } from '../api/client.js';
 import { RiskBadge } from '../components/RiskBadge.jsx';
+import { RiskHistoryChart } from '../components/RiskHistoryChart.jsx';
+
+const RiskSectorMap = lazy(() =>
+  import('../components/RiskSectorMap.jsx').then((m) => ({ default: m.RiskSectorMap }))
+);
 
 const CATEGORY_LABELS = {
   POLITICAL: 'Political & Safety',
@@ -15,6 +20,7 @@ export function DestinationStatusPage() {
   const { slug } = useParams();
   const [searchParams] = useSearchParams();
   const [data, setData] = useState(null);
+  const [history, setHistory] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -25,9 +31,17 @@ export function DestinationStatusPage() {
     const qs = searchParams.toString();
     const path = `/api/destinations/${encodeURIComponent(slug)}${qs ? `?${qs}` : ''}`;
 
-    apiFetch(path)
-      .then((res) => {
-        if (active) setData(res);
+    Promise.all([
+      apiFetch(path),
+      apiFetch(`/api/destinations/${encodeURIComponent(slug)}/history?days=30`).catch(() => ({
+        history: [],
+      })),
+    ])
+      .then(([detailRes, historyRes]) => {
+        if (active) {
+          setData(detailRes);
+          setHistory(historyRes.history || []);
+        }
       })
       .catch((err) => {
         if (active) setError(err.message || 'Unable to load destination risk data');
@@ -48,7 +62,9 @@ export function DestinationStatusPage() {
           <p className="text-xs font-extrabold uppercase tracking-wider text-[#1D5FBF] dark:text-blue-400">
             Loading live feeds
           </p>
-          <h1 className="text-2xl font-extrabold">Checking Open-Meteo, GDACS, USGS, US State Dept, and WHO...</h1>
+          <h1 className="text-2xl font-extrabold">
+            Checking Open-Meteo, GDACS, USGS, US State Dept, and WHO...
+          </h1>
         </div>
       </div>
     );
@@ -59,7 +75,9 @@ export function DestinationStatusPage() {
       <div className="max-w-4xl mx-auto px-4 sm:px-6 py-12">
         <div className="rounded-[4px] bg-white dark:bg-[#1a2333] border-2 border-[#14213D] dark:border-slate-600 p-6 sm:p-8 space-y-4">
           <h1 className="text-2xl font-extrabold">Destination data unavailable</h1>
-          <p className="text-sm text-[#4A5568] dark:text-slate-300">{error || 'Destination could not be resolved.'}</p>
+          <p className="text-sm text-[#4A5568] dark:text-slate-300">
+            {error || 'Destination could not be resolved.'}
+          </p>
           <Link
             to="/"
             className="inline-block px-4 py-2 rounded-[4px] bg-[#FFC629] text-[#14213D] border border-[#14213D] font-bold text-sm"
@@ -74,7 +92,8 @@ export function DestinationStatusPage() {
   const { destination, snapshot, safety } = data;
   const categoryFactors = (snapshot.factors || []).filter((f) => CATEGORY_LABELS[f.category]);
   const ruleFactors = (snapshot.factors || []).filter((f) => !CATEGORY_LABELS[f.category]);
-  const forecastDays = snapshot.weatherMetrics?.forecastDays || [];
+  const weather = snapshot.weatherMetrics || {};
+  const forecastDays = weather.forecastDays || [];
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
@@ -87,6 +106,8 @@ export function DestinationStatusPage() {
               <span>
                 {destination.latitude.toFixed(2)}, {destination.longitude.toFixed(2)}
               </span>
+              <span>·</span>
+              <span>{destination.timezone}</span>
             </div>
             <h1 className="text-3xl font-extrabold text-[#14213D] dark:text-white">
               {destination.name}, {destination.countryName}
@@ -106,19 +127,74 @@ export function DestinationStatusPage() {
           </div>
         </div>
 
-        <div className="pt-2 flex flex-wrap items-center gap-4 border-t border-slate-200 dark:border-slate-700 text-xs font-semibold text-[#4A5568] dark:text-slate-300">
-          <span>Data completeness: {snapshot.dataCompleteness}%</span>
-          <span>·</span>
-          <span>Last evaluated: {new Date(snapshot.recordedAt).toLocaleString()}</span>
-          <span>·</span>
-          <Link
-            to="/"
-            className="inline-block px-3 py-1.5 rounded-[4px] bg-[#FFC629] hover:bg-[#eab31c] text-[#14213D] border border-[#14213D] font-bold hover:-translate-y-[1px] motion-reduce:hover:translate-y-0 transition-all duration-150"
-          >
-            Back to departure board
-          </Link>
+        <div className="pt-3 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 dark:border-slate-700 text-xs font-semibold text-[#4A5568] dark:text-slate-300">
+          <div className="flex flex-wrap items-center gap-3">
+            <span>Data completeness: {snapshot.dataCompleteness}%</span>
+            <span>·</span>
+            <span>Last evaluated: {new Date(snapshot.recordedAt).toLocaleString()}</span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              to={`/trips?destination=${encodeURIComponent(destination.slug)}`}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[4px] border border-slate-300 dark:border-slate-600 hover:bg-[#EDF2F5] dark:hover:bg-[#232f44] font-bold"
+            >
+              <CalendarPlus className="w-3.5 h-3.5" aria-hidden="true" />
+              Plan trip
+            </Link>
+            <Link
+              to={`/alerts/settings?destination=${encodeURIComponent(destination.slug)}`}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[4px] border border-slate-300 dark:border-slate-600 hover:bg-[#EDF2F5] dark:hover:bg-[#232f44] font-bold"
+            >
+              <BellPlus className="w-3.5 h-3.5" aria-hidden="true" />
+              Subscribe to alerts
+            </Link>
+            <Link
+              to="/"
+              className="inline-block px-3 py-1.5 rounded-[4px] bg-[#FFC629] hover:bg-[#eab31c] text-[#14213D] border border-[#14213D] font-bold"
+            >
+              Departure board
+            </Link>
+          </div>
         </div>
       </section>
+
+      {weather.currentTempC !== null && weather.currentTempC !== undefined && (
+        <section className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div className="rounded-[4px] border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#1a2333] p-4 space-y-1">
+            <div className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#4A5568] dark:text-slate-400">
+              <Thermometer className="w-3.5 h-3.5 text-[#1D5FBF]" aria-hidden="true" />
+              Current Weather
+            </div>
+            <div className="text-xl font-extrabold">{Math.round(weather.currentTempC)}°C</div>
+            <div className="text-xs text-[#4A5568] dark:text-slate-300">{weather.currentWeatherLabel}</div>
+          </div>
+          <div className="rounded-[4px] border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#1a2333] p-4 space-y-1">
+            <div className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#4A5568] dark:text-slate-400">
+              <Wind className="w-3.5 h-3.5 text-[#1D5FBF]" aria-hidden="true" />
+              Max 7d Wind Gusts
+            </div>
+            <div className="text-xl font-extrabold">{weather.maxWindKmh ?? 0} km/h</div>
+            <div className="text-xs text-[#4A5568] dark:text-slate-300">Open-Meteo 10m gust</div>
+          </div>
+          <div className="rounded-[4px] border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#1a2333] p-4 space-y-1">
+            <div className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#4A5568] dark:text-slate-400">
+              <CloudRain className="w-3.5 h-3.5 text-[#1D5FBF]" aria-hidden="true" />
+              Max Daily Rain
+            </div>
+            <div className="text-xl font-extrabold">{weather.maxPrecipMm ?? 0} mm</div>
+            <div className="text-xs text-[#4A5568] dark:text-slate-300">7-day precipitation peak</div>
+          </div>
+          <div className="rounded-[4px] border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#1a2333] p-4 space-y-1">
+            <div className="text-xs font-extrabold uppercase tracking-wider text-[#4A5568] dark:text-slate-400">
+              7-Day Temp Range
+            </div>
+            <div className="text-xl font-extrabold">
+              {weather.minTempC ?? '–'}° / {weather.maxTempC ?? '–'}°C
+            </div>
+            <div className="text-xs text-[#4A5568] dark:text-slate-300">Daily low to high</div>
+          </div>
+        </section>
+      )}
 
       <section className="space-y-4">
         <div className="space-y-1">
@@ -190,6 +266,17 @@ export function DestinationStatusPage() {
             </div>
           ))}
         </div>
+      </section>
+
+      <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <Suspense
+          fallback={
+            <div className="rounded-[4px] border-2 border-[#14213D] p-6 text-sm">Loading sector map...</div>
+          }
+        >
+          <RiskSectorMap destination={destination} alerts={snapshot.alerts || []} />
+        </Suspense>
+        <RiskHistoryChart snapshot={snapshot} history={history} />
       </section>
 
       {forecastDays.length > 0 && (
@@ -267,7 +354,10 @@ export function DestinationStatusPage() {
             {safety.emergencyContacts?.contacts?.length > 0 ? (
               <ul className="space-y-2 text-sm">
                 {safety.emergencyContacts.contacts.map((c) => (
-                  <li key={c.label} className="flex items-center justify-between border-b border-slate-200 dark:border-slate-700 pb-1.5">
+                  <li
+                    key={c.label}
+                    className="flex items-center justify-between border-b border-slate-200 dark:border-slate-700 pb-1.5"
+                  >
                     <span>{c.label}</span>
                     <strong className="font-mono">{c.number}</strong>
                   </li>
@@ -275,7 +365,13 @@ export function DestinationStatusPage() {
               </ul>
             ) : (
               <p className="text-sm text-[#4A5568] dark:text-slate-300">
-                {safety.stateDeptCountryInfo?.embassyInfo || 'Verify local emergency numbers with your destination embassy.'}
+                {safety.stateDeptCountryInfo?.embassyInfo ||
+                  'Verify local emergency numbers with your destination embassy.'}
+              </p>
+            )}
+            {safety.stateDeptCountryInfo?.safetyNotes && (
+              <p className="text-xs text-[#4A5568] dark:text-slate-300 pt-1">
+                <strong>US State Dept Safety Note:</strong> {safety.stateDeptCountryInfo.safetyNotes}
               </p>
             )}
             {(safety.emergencyContacts?.sourceUrl || safety.stateDeptCountryInfo?.sourceUrl) && (
@@ -296,18 +392,23 @@ export function DestinationStatusPage() {
           <div className="rounded-[4px] border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#1a2333] p-5 space-y-3">
             <div className="flex items-center gap-2 font-extrabold text-base">
               <ShieldAlert className="w-4 h-4 text-[#1D5FBF]" aria-hidden="true" />
-              <h2>Pre-Departure Safety Checklist</h2>
+              <h2>Pre-Departure Safety Checklist &amp; Health Brief</h2>
             </div>
-            {safety.safetyChecklist?.length > 0 ? (
+            {safety.safetyChecklist?.length > 0 && (
               <ul className="list-disc pl-5 space-y-1.5 text-sm text-[#4A5568] dark:text-slate-300">
                 {safety.safetyChecklist.map((item, i) => (
                   <li key={i}>{item}</li>
                 ))}
               </ul>
-            ) : (
-              <p className="text-sm text-[#4A5568] dark:text-slate-300">
-                {safety.stateDeptCountryInfo?.safetyNotes ||
-                  'Register with your consulate, keep offline copies of travel documents, and verify local advisories.'}
+            )}
+            {safety.stateDeptCountryInfo?.healthNotes && (
+              <p className="text-xs text-[#4A5568] dark:text-slate-300 pt-1">
+                <strong>Health &amp; Medical Note:</strong> {safety.stateDeptCountryInfo.healthNotes}
+              </p>
+            )}
+            {safety.stateDeptCountryInfo?.embassyInfo && (
+              <p className="text-xs text-[#4A5568] dark:text-slate-300">
+                <strong>Embassy Info:</strong> {safety.stateDeptCountryInfo.embassyInfo}
               </p>
             )}
           </div>

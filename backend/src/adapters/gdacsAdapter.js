@@ -76,6 +76,8 @@ export function evaluateGdacsForDestination(globalFeed, { latitude, longitude, c
         sourceUrl: props.url?.report || sourceUrl,
         publishedAt: props.fromdate ? new Date(props.fromdate).toISOString() : globalFeed.fetchedAt,
         lastUpdatedAt: props.todate ? new Date(props.todate).toISOString() : globalFeed.fetchedAt,
+        latitude: evLat !== null && !Number.isNaN(evLat) ? evLat : null,
+        longitude: evLon !== null && !Number.isNaN(evLon) ? evLon : null,
         distanceKm: distanceKm !== null ? Math.round(distanceKm) : null,
       });
     }
@@ -93,7 +95,7 @@ export function evaluateGdacsForDestination(globalFeed, { latitude, longitude, c
     category: 'DISASTER',
     rawLevelSignal,
     score: maxScore,
-    alerts: matched.map(({ score: _s, distanceKm: _d, ...alert }) => alert),
+    alerts: matched.map(({ score: _s, ...alert }) => alert),
     metrics: { matchedCount: matched.length },
     error: null,
   };

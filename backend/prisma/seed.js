@@ -105,6 +105,80 @@ async function main() {
         'Carry layered waterproof gear for rapid sub-arctic weather shifts.',
       ],
     },
+    {
+      slug: 'london-united-kingdom',
+      name: 'London',
+      countryName: 'United Kingdom',
+      isoCode: 'GB',
+      stateDeptTag: 'UK',
+      latitude: 51.5072,
+      longitude: -0.1276,
+      timezone: 'Europe/London',
+      isFeatured: true,
+      emergencyContactsJson: {
+        sourceName: 'UK Government / US State Dept',
+        sourceUrl: 'https://travel.state.gov/content/travel/en/international-travel/International-Travel-Country-Information-Pages/UnitedKingdom.html',
+        contacts: [
+          { label: 'Emergency Services (Police, Fire, Ambulance)', number: '999' },
+          { label: 'European Standard Emergency', number: '112' },
+          { label: 'NHS Non-Emergency Medical', number: '111' },
+        ],
+      },
+      safetyChecklistJson: [
+        'Save 999 and 112 for UK emergency dispatch and 111 for NHS medical advice.',
+        'Check UK ETA/passport entry validity before departure.',
+        'Monitor Transport for London (TfL) notices and severe wind/flood warnings.',
+      ],
+    },
+    {
+      slug: 'bangkok-thailand',
+      name: 'Bangkok',
+      countryName: 'Thailand',
+      isoCode: 'TH',
+      stateDeptTag: 'TH',
+      latitude: 13.7563,
+      longitude: 100.5018,
+      timezone: 'Asia/Bangkok',
+      isFeatured: true,
+      emergencyContactsJson: {
+        sourceName: 'Tourism Authority of Thailand / US State Dept',
+        sourceUrl: 'https://travel.state.gov/content/travel/en/international-travel/International-Travel-Country-Information-Pages/Thailand.html',
+        contacts: [
+          { label: 'Tourist Police (English)', number: '1155' },
+          { label: 'Police', number: '191' },
+          { label: 'Medical Emergency', number: '1669' },
+        ],
+      },
+      safetyChecklistJson: [
+        'Save Tourist Police (1155) and Medical Emergency (1669) in your phone.',
+        'Verify recommended vaccinations, dengue precautions, and water safety before arrival.',
+        'Monitor monsoon flood advisories and heat-index guidance.',
+      ],
+    },
+    {
+      slug: 'new-york-united-states',
+      name: 'New York',
+      countryName: 'United States',
+      isoCode: 'US',
+      stateDeptTag: 'US',
+      latitude: 40.7128,
+      longitude: -74.006,
+      timezone: 'America/New_York',
+      isFeatured: true,
+      emergencyContactsJson: {
+        sourceName: 'NYC Emergency Management / USA.gov',
+        sourceUrl: 'https://www.nyc.gov/site/em/index.page',
+        contacts: [
+          { label: 'Emergency (Police, Fire, Medical)', number: '911' },
+          { label: 'NYC Non-Emergency & City Info', number: '311' },
+        ],
+      },
+      safetyChecklistJson: [
+        'Register for Notify NYC alerts for severe weather and transit disruptions.',
+        'Keep emergency contacts (911 emergency, 311 city services) accessible offline.',
+        'Verify health insurance coverage for US emergency medical care.',
+      ],
+    },
   ];
 
   const createdDestinations = [];

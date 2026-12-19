@@ -39,6 +39,7 @@ export async function fetchUsgsEarthquakeRisk(
             : 'LOW';
 
       if (mag >= DISASTER_THRESHOLDS.QUAKE_MODERATE_MAG) {
+        const coords = Array.isArray(f.geometry?.coordinates) ? f.geometry.coordinates : [];
         alerts.push({
           externalId: `usgs-${f.id}`,
           source: 'USGS',
@@ -49,6 +50,9 @@ export async function fetchUsgsEarthquakeRisk(
           sourceUrl: props.url || sourceUrl,
           publishedAt: props.time ? new Date(props.time).toISOString() : nowIso,
           lastUpdatedAt: props.updated ? new Date(props.updated).toISOString() : nowIso,
+          latitude: coords.length >= 2 ? Number(coords[1]) : null,
+          longitude: coords.length >= 2 ? Number(coords[0]) : null,
+          magnitude: mag,
         });
       }
     }

@@ -1,12 +1,15 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Navbar } from '../components/Navbar.jsx';
 import { RiskBadge } from '../components/RiskBadge.jsx';
 import { AuthProvider } from '../context/AuthContext.jsx';
 import { ThemeProvider } from '../context/ThemeContext.jsx';
+import { DestinationStatusPage } from '../pages/DestinationStatusPage.jsx';
 import { LandingPage } from '../pages/LandingPage.jsx';
 import { LoginPage } from '../pages/LoginPage.jsx';
+import { ReportIssuePage } from '../pages/ReportIssuePage.jsx';
+import { SafetyGuidePage } from '../pages/SafetyGuidePage.jsx';
 
 describe('Frontend Components & Landing Page', () => {
   beforeEach(() => {
@@ -106,5 +109,177 @@ describe('Frontend Components & Landing Page', () => {
     await waitFor(() => {
       expect(screen.getByRole('dialog', { name: /account panel/i })).toBeInTheDocument();
     });
+  });
+
+  it('renders SafetyGuidePage and switches hub emergency contacts cleanly', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url) => {
+        const target = String(url);
+        if (target.includes('/api/destinations/london-united-kingdom/safety')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              destination: { name: 'London', countryName: 'United Kingdom' },
+              safety: {
+                emergencyContacts: {
+                  sourceName: 'UK Government',
+                  sourceUrl: 'https://travel.state.gov/',
+                  contacts: [{ label: 'Emergency Services', number: '999' }],
+                },
+                safetyChecklist: ['Save 999 and 112 for UK emergency dispatch.'],
+              },
+            }),
+          };
+        }
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            destination: { name: 'Tokyo', countryName: 'Japan' },
+            safety: {
+              emergencyContacts: {
+                sourceName: 'JNTO',
+                sourceUrl: 'https://travel.state.gov/',
+                contacts: [{ label: 'Police', number: '110' }],
+              },
+              safetyChecklist: ['Install JNTO Safety Tips.'],
+            },
+          }),
+        };
+      })
+    );
+
+    render(
+      <MemoryRouter>
+        <SafetyGuidePage />
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('110')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /london, united kingdom/i }));
+    await waitFor(() => {
+      expect(screen.getByText('999')).toBeInTheDocument();
+    });
+  });
+
+  it('submits ReportIssuePage form to POST /api/reports', async () => {
+    const fetchMock = vi.fn(async (url, init) => {
+      if (String(url).endsWith('/api/reports') && init?.method === 'POST') {
+        return {
+          ok: true,
+          status: 201,
+          json: async () => ({ report: { id: 'rep_1', status: 'OPEN' } }),
+        };
+      }
+      return { ok: false, status: 404, json: async () => ({}) };
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(
+      <MemoryRouter>
+        <ReportIssuePage />
+      </MemoryRouter>
+    );
+
+    fireEvent.change(screen.getByLabelText(/subject/i), {
+      target: { value: 'Station flooding notice' },
+    });
+    fireEvent.change(screen.getByLabelText(/details/i), {
+      target: { value: 'Platform access closed due to storm drainage issue.' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /submit report/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/your report has been logged/i)).toBeInTheDocument();
+    });
+    expect(fetchMock).toHaveBeenCalled();
+  });
+
+  it('renders DestinationStatusPage with RiskSectorMap and RiskHistoryChart', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url) => {
+        const target = String(url);
+        if (target.includes('/history')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              history: [{ recordedAt: '2026-06-01T00:00:00Z', overallScore: 28 }],
+            }),
+          };
+        }
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            destination: {
+              slug: 'tokyo-japan',
+              name: 'Tokyo',
+              countryName: 'Japan',
+              isoCode: 'JP',
+              latitude: 35.6762,
+              longitude: 139.6503,
+              timezone: 'Asia/Tokyo',
+            },
+            snapshot: {
+              overallScore: 28,
+              overallLevel: 'LOW',
+              politicalScore: 20,
+              politicalLevel: 'LOW',
+              weatherScore: 30,
+              weatherLevel: 'LOW',
+              disasterScore: 35,
+              disasterLevel: 'LOW',
+              healthScore: 20,
+              healthLevel: 'LOW',
+              dataCompleteness: 100,
+              recordedAt: '2026-06-01T08:00:00Z',
+              weatherMetrics: { maxTempC: 24, maxPrecipMm: 2, maxWindKmh: 16 },
+              factors: [{ category: 'WEATHER', level: 'LOW', sourceName: 'Open-Meteo', reason: 'Mild conditions.' }],
+            },
+            alerts: [
+              {
+                id: 'a1',
+                source: 'USGS',
+                category: 'DISASTER',
+                severity: 'LOW',
+                title: 'M 4.1 off Chiba coast',
+                summary: 'No tsunami expected.',
+                sourceUrl: 'https://earthquake.usgs.gov/',
+                lastUpdatedAt: '2026-06-01T07:00:00Z',
+                latitude: 35.5,
+                longitude: 140.2,
+              },
+            ],
+            safety: {
+              emergencyContacts: { sourceName: 'JNTO', sourceUrl: 'https://travel.state.gov/', contacts: [{ label: 'Police', number: '110' }] },
+              safetyChecklist: ['Save 110 and 119.'],
+              stateDeptCountryInfo: { safetyNotes: 'Standard precautions apply across transit hubs.' },
+            },
+          }),
+        };
+      })
+    );
+
+    render(
+      <MemoryRouter initialEntries={['/destinations/tokyo-japan']}>
+        <Routes>
+          <Route path="/destinations/:slug" element={<DestinationStatusPage />} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: /tokyo, japan/i })).toBeInTheDocument();
+    });
+    expect(await screen.findByText(/hazard monitoring sector \(350 km\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/category scores & history/i)).toBeInTheDocument();
+    expect(screen.getByText(/standard precautions apply across transit hubs/i)).toBeInTheDocument();
   });
 });

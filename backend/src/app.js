@@ -6,8 +6,14 @@ import helmet from 'helmet';
 import { env as defaultEnv } from './config/env.js';
 import { prisma as defaultPrisma } from './lib/prisma.js';
 import { createAuthMiddleware } from './middleware/auth.js';
+import { createAdminRouter } from './routes/admin.js';
+import { createAlertsAndNotificationsRouter } from './routes/alerts.js';
 import { createAuthRouter } from './routes/auth.js';
 import { createDestinationsRouter } from './routes/destinations.js';
+import { createJobsRouter } from './routes/jobs.js';
+import { createReportsRouter } from './routes/reports.js';
+import { createTripsRouter } from './routes/trips.js';
+import { createAlertService } from './services/alertService.js';
 import { createDestinationService } from './services/destinationService.js';
 import { createEmailService } from './services/emailService.js';
 import { createSyncService } from './services/syncService.js';
@@ -91,6 +97,7 @@ export function createApp({
   const { requireAuth, requireRole } = createAuthMiddleware(config.JWT_SECRET);
   const syncService = createSyncService({ db, config, fetchImpl });
   const destinationService = createDestinationService({ db, config, syncService, fetchImpl });
+  const alertService = createAlertService({ db, emailService, syncService, config });
 
   app.get('/api/health', async (_req, res) => {
     let database = 'unconfigured';
@@ -111,14 +118,21 @@ export function createApp({
     });
   });
 
-  app.use('/api/auth', (req, res, next) => {
-    const dbRequiredPaths = ['/register', '/login', '/me', '/forgot-password', '/reset-password'];
-    if (dbRequiredPaths.includes(req.path) && !config.DATABASE_URL) {
+  const requireDbConfigured = (_req, res, next) => {
+    if (!config.DATABASE_URL) {
       return res.status(503).json({
         error:
           'Database is not configured yet. Add DATABASE_URL in backend/.env, run prisma db push, and seed demo accounts.',
         code: 'DB_UNCONFIGURED',
       });
+    }
+    return next();
+  };
+
+  app.use('/api/auth', (req, res, next) => {
+    const dbRequiredPaths = ['/register', '/login', '/me', '/forgot-password', '/reset-password'];
+    if (dbRequiredPaths.includes(req.path) && !config.DATABASE_URL) {
+      return requireDbConfigured(req, res, next);
     }
     return next();
   });
@@ -135,6 +149,23 @@ export function createApp({
   );
 
   app.use('/api/destinations', createDestinationsRouter({ destinationService }));
+  app.use(
+    '/api/trips',
+    requireDbConfigured,
+    createTripsRouter({ db, destinationService, syncService, requireAuth })
+  );
+  app.use('/api/reports', requireDbConfigured, createReportsRouter({ db, config }));
+  app.use('/api/jobs', createJobsRouter({ alertService, config }));
+  app.use(
+    '/api/admin',
+    requireDbConfigured,
+    createAdminRouter({ db, alertService, requireAuth, requireRole })
+  );
+  app.use(
+    '/api',
+    requireDbConfigured,
+    createAlertsAndNotificationsRouter({ db, destinationService, requireAuth })
+  );
 
   app.use((_req, res) => {
     res.status(404).json({ error: 'Endpoint not found' });
