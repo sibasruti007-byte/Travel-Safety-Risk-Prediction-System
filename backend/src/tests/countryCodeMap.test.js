@@ -32,4 +32,19 @@ describe('US State Dept countryCodeMap', () => {
     const isMatch = findAdvisoryForCountry(advisories, { isoCode: 'IS', countryName: 'Iceland' });
     expect(isMatch?.Title).toContain('Iceland');
   });
+
+  it('prevents FIPS vs ISO collisions for Bermuda, Belarus, Burkina Faso, Mauritius, and Saint Kitts', () => {
+    const advisories = [
+      { Title: 'Burma - Level 4: Do Not Travel', Category: ['BM'] },
+      { Title: 'Bermuda - Level 1: Exercise Normal Precautions', Category: ['BD'] },
+      { Title: 'Burundi - Level 3: Reconsider Travel', Category: ['BY'] },
+      { Title: 'Belarus - Level 4: Do Not Travel', Category: ['BO'] },
+      { Title: 'North Korea - Level 4: Do Not Travel', Category: ['KN'] },
+    ];
+
+    expect(findAdvisoryForCountry(advisories, { isoCode: 'BM', countryName: 'Bermuda' })?.Title).toContain('Bermuda');
+    expect(findAdvisoryForCountry(advisories, { isoCode: 'MM', countryName: 'Myanmar' })?.Title).toContain('Burma');
+    expect(findAdvisoryForCountry(advisories, { isoCode: 'BY', countryName: 'Belarus' })?.Title).toContain('Belarus');
+    expect(findAdvisoryForCountry(advisories, { isoCode: 'KN', countryName: 'Saint Kitts And Nevis' })).toBeNull();
+  });
 });

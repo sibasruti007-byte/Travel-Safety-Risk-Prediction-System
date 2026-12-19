@@ -50,6 +50,7 @@ export function evaluateStateDeptForDestination(
   });
 
   if (!matched) {
+    const isUsDomestic = String(isoCode || '').toUpperCase() === 'US';
     return {
       source: 'STATE_DEPT',
       sourceName: 'US Department of State Travel Advisories',
@@ -62,7 +63,9 @@ export function evaluateStateDeptForDestination(
       alerts: [],
       metrics: {
         advisoryLevel: null,
-        reason: `No matching State Dept advisory found for ${countryName || isoCode}`,
+        reason: isUsDomestic
+          ? 'Domestic US territory — US State Dept issues international travel advisories only; confirm with FEMA, NWS, and local authorities.'
+          : `No matching State Dept advisory found for ${countryName || isoCode}`,
       },
       error: null,
     };
