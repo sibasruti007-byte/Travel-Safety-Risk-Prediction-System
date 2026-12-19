@@ -21,6 +21,7 @@ export function createDestinationService({ db, config, syncService, fetchImpl = 
         });
         if (rows.length > 0) return rows;
       } catch {
+        // Fallback to default destinations
       }
     }
     return DEFAULT_DESTINATIONS;
@@ -140,6 +141,7 @@ export function createDestinationService({ db, config, syncService, fetchImpl = 
         const existing = await db.destination.findUnique({ where: { slug } });
         if (existing) return existing;
       } catch {
+        // continue
       }
     }
 
@@ -147,6 +149,7 @@ export function createDestinationService({ db, config, syncService, fetchImpl = 
       return syncService.memoryCache.destinations.get(slug);
     }
 
+    // Try resolving from query hints or geocoding the slug words
     if (hint.name && hint.lat && hint.lon) {
       const dest = {
         id: `geo-${slug}`,
@@ -177,12 +180,14 @@ export function createDestinationService({ db, config, syncService, fetchImpl = 
             },
           });
         } catch {
+          // fallback to memory
         }
       }
       syncService.memoryCache.destinations.set(slug, dest);
       return dest;
     }
 
+    // Fallback: geocode the readable slug text
     const searchTerm = slug.replace(/-/g, ' ');
     const candidates = await searchLocations(searchTerm, { count: 1, fetchImpl }).catch(() => []);
     if (candidates.length > 0) {
@@ -216,6 +221,7 @@ export function createDestinationService({ db, config, syncService, fetchImpl = 
             },
           });
         } catch {
+          // fallback
         }
       }
       syncService.memoryCache.destinations.set(slug, resolved);
@@ -278,6 +284,7 @@ export function createDestinationService({ db, config, syncService, fetchImpl = 
           }));
         }
       } catch {
+        // fallback below
       }
     }
 

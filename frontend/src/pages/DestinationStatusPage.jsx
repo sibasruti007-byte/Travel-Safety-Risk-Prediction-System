@@ -97,6 +97,7 @@ export function DestinationStatusPage() {
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+      {/* Header summary */}
       <section className="rounded-[4px] bg-white dark:bg-[#1a2333] border-2 border-[#14213D] dark:border-slate-600 p-6 space-y-5">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="border-l-4 border-[#FFC629] pl-3 space-y-1">
@@ -196,6 +197,7 @@ export function DestinationStatusPage() {
         </section>
       )}
 
+      {/* Why this score? / 4 Categories */}
       <section className="space-y-4">
         <div className="space-y-1">
           <h2 className="text-xl sm:text-2xl font-extrabold text-[#14213D] dark:text-white">
@@ -279,6 +281,7 @@ export function DestinationStatusPage() {
         <RiskHistoryChart snapshot={snapshot} history={history} />
       </section>
 
+      {/* Weather Forecast Strip */}
       {forecastDays.length > 0 && (
         <section className="space-y-3">
           <h2 className="text-xl font-extrabold text-[#14213D] dark:text-white">
@@ -304,6 +307,7 @@ export function DestinationStatusPage() {
         </section>
       )}
 
+      {/* Active Alerts */}
       <section className="space-y-3">
         <h2 className="text-xl font-extrabold text-[#14213D] dark:text-white">
           Official Notices &amp; Active Alerts ({snapshot.alerts?.length || 0})
@@ -344,6 +348,7 @@ export function DestinationStatusPage() {
         )}
       </section>
 
+      {/* Emergency Contacts & Checklist */}
       {(safety?.emergencyContacts || safety?.stateDeptCountryInfo || (safety?.safetyChecklist || []).length > 0) && (
         <section className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="rounded-[4px] border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#1a2333] p-5 space-y-3">
@@ -415,6 +420,7 @@ export function DestinationStatusPage() {
         </section>
       )}
 
+      {/* Disclaimer */}
       <div className="border-l-4 border-[#FFC629] bg-white dark:bg-[#1a2333] border border-slate-300 dark:border-slate-700 rounded-[4px] p-4 text-xs sm:text-sm">
         <strong>Advisory Disclaimer:</strong> Risk scores are calculated using documented rules over public feeds and
         forecasts. Always confirm current safety and entry requirements with official authorities.

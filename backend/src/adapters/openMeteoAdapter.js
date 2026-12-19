@@ -74,6 +74,7 @@ export async function fetchWeatherRisk(
     const daily = data.daily || {};
     const dates = Array.isArray(daily.time) ? daily.time : [];
 
+    // Filter forecast days to trip window if provided and overlapping the 16-day horizon
     const startStr = startDate ? new Date(startDate).toISOString().slice(0, 10) : null;
     const endStr = endDate ? new Date(endDate).toISOString().slice(0, 10) : null;
 
@@ -88,6 +89,7 @@ export async function fetchWeatherRisk(
 
     const usedTripWindow = Boolean(hasWindow && selectedIndices.length > 0);
     if (selectedIndices.length === 0) {
+      // Default to next 7 days for current destination outlook
       selectedIndices = dates.slice(0, 7).map((_, idx) => idx);
     }
 

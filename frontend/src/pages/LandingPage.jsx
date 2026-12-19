@@ -368,8 +368,10 @@ export function LandingPage() {
 
   return (
     <div className="bg-[#F7F9F8] dark:bg-[#111827] text-[#14213D] dark:text-slate-100">
+      {/* HERO */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-14 lg:pt-12 lg:pb-16">
         <div className="grid grid-cols-1 gap-8 items-start">
+          {/* Top hero intro & search */}
           <div className="space-y-5 max-w-2xl">
             <div className="inline-flex items-center gap-2 border-l-4 border-[#FFC629] pl-3">
               <span className="text-xs font-extrabold uppercase tracking-[0.14em] text-[#1D5FBF] dark:text-blue-400">
@@ -400,6 +402,7 @@ export function LandingPage() {
             </p>
           </div>
 
+          {/* Right column: Departure Board */}
           <div className="min-w-0">
             <div className="rounded-[4px] border-2 border-[#14213D] dark:border-slate-600 bg-white dark:bg-[#1a2333] overflow-visible">
               <div className="px-4 py-3 border-b-2 border-[#14213D] dark:border-slate-600 bg-[#EDF2F5] dark:bg-[#232f44] rounded-t-[2px] flex flex-wrap items-center justify-between gap-2">
@@ -421,6 +424,7 @@ export function LandingPage() {
                 </span>
               </div>
 
+              {/* Desktop table header */}
               <div
                 className="hidden md:grid md:grid-cols-[minmax(160px,1.25fr)_repeat(4,minmax(110px,1fr))_minmax(150px,1.1fr)] gap-3 px-4 py-2.5 border-b border-slate-300 dark:border-slate-700 text-[11px] font-extrabold uppercase tracking-wider text-[#4A5568] dark:text-slate-300 bg-[#F7F9F8] dark:bg-[#151e2e]"
                 aria-hidden="true"
@@ -433,6 +437,7 @@ export function LandingPage() {
                 <div className="text-right">Overall</div>
               </div>
 
+              {/* Flip-board rows (ONLY animation on the landing page) */}
               <div className="divide-y divide-slate-300 dark:divide-slate-700">
                 {boardRows.map((row, index) => {
                   const isLastRow = index === boardRows.length - 1;
@@ -451,8 +456,10 @@ export function LandingPage() {
                           isLastRow ? 'rounded-b-[2px]' : ''
                         }`}
                       >
+                        {/* Desktop layout */}
                         <div className="hidden md:grid md:grid-cols-[minmax(160px,1.25fr)_repeat(4,minmax(110px,1fr))_minmax(150px,1.1fr)] gap-3 items-center">
-                          <div className="min-w-0">
+                          {/* Right column: Departure Board */}
+          <div className="min-w-0">
                             <div className="flex items-center gap-2">
                               <span className="px-1.5 py-0.5 rounded-[4px] bg-[#14213D] text-[#FFC629] text-[11px] font-extrabold tracking-wider shrink-0">
                                 {row.code}
@@ -488,13 +495,15 @@ export function LandingPage() {
                           </div>
                         </div>
 
+                        {/* Mobile stacked block layout (<768px / 375px) */}
                         <div className="md:hidden space-y-3">
                           <div className="flex items-center justify-between gap-2">
                             <div className="flex items-center gap-2 min-w-0">
                               <span className="px-1.5 py-0.5 rounded-[4px] bg-[#14213D] text-[#FFC629] text-xs font-extrabold tracking-wider shrink-0">
                                 {row.code}
                               </span>
-                              <div className="min-w-0">
+                              {/* Right column: Departure Board */}
+          <div className="min-w-0">
                                 <div className="font-bold text-base text-[#14213D] dark:text-white truncate">
                                   {row.name}
                                 </div>
@@ -558,6 +567,7 @@ export function LandingPage() {
         </div>
       </section>
 
+      {/* SAMPLE TRIP ROUTE LINE */}
       <section
         id="trip-timeline"
         className="border-t border-slate-300 dark:border-slate-700 bg-white dark:bg-[#1a2333] py-12 sm:py-14"
@@ -619,6 +629,7 @@ export function LandingPage() {
         </div>
       </section>
 
+      {/* FOUR RISK CATEGORIES COMPARISON LIST */}
       <section id="risk-sources" className="border-t border-slate-300 dark:border-slate-700 py-12 sm:py-14">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
           <div className="space-y-2 max-w-2xl">
@@ -664,6 +675,7 @@ export function LandingPage() {
         </div>
       </section>
 
+      {/* ADVISORY DISCLAIMER */}
       <section className="border-t border-slate-300 dark:border-slate-700 bg-white dark:bg-[#1a2333] py-10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="border-l-4 border-[#FFC629] bg-[#F7F9F8] dark:bg-[#111827] border border-slate-300 dark:border-slate-700 rounded-[4px] p-4 sm:p-5">

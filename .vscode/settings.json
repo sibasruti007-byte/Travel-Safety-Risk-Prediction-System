@@ -1,0 +1,5 @@
+{
+  "editor.formatOnSave": true,
+  "files.eol": "\n",
+  "tailwindCSS.experimental.configFile": "frontend/tailwind.config.js"
+}

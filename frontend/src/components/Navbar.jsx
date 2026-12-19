@@ -42,7 +42,7 @@ export function Navbar() {
   const { user, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [activePopover, setActivePopover] = useState(null);
+  const [activePopover, setActivePopover] = useState(null); // 'apps' | 'account' | null
   const popoverRef = useRef(null);
   const navigate = useNavigate();
 
@@ -138,6 +138,7 @@ export function Navbar() {
             {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
           </button>
 
+          {/* 3x3 App Launcher Grid Button */}
           <button
             type="button"
             onClick={() => setActivePopover((prev) => (prev === 'apps' ? null : 'apps'))}
@@ -148,6 +149,7 @@ export function Navbar() {
             <NineDotsIcon />
           </button>
 
+          {/* Circular Initial Account Avatar Button */}
           <button
             type="button"
             onClick={() => setActivePopover((prev) => (prev === 'account' ? null : 'account'))}
@@ -158,6 +160,7 @@ export function Navbar() {
             {avatarInitial}
           </button>
 
+          {/* 3x3 Quick Apps Popover */}
           {activePopover === 'apps' && (
             <div
               role="menu"
@@ -262,6 +265,7 @@ export function Navbar() {
             </div>
           )}
 
+          {/* Account Avatar Popover */}
           {activePopover === 'account' && (
             <div
               role="dialog"
