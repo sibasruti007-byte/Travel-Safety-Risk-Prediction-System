@@ -184,4 +184,32 @@ describe('Phase 2 Destinations & Live Adapters API', () => {
     expect(batchRes.body.results[0].weatherLevel).toBe('LOW');
     expect(batchRes.body.results[0].currentTempC).toBe(14);
   });
+
+  it('fast-falls back cleanly when DATABASE_URL is a placeholder or DB query hangs', async () => {
+    const hangingDb = {
+      destination: {
+        findMany: () => new Promise(() => {}),
+        findUnique: () => new Promise(() => {}),
+      },
+      feedSyncLog: {
+        create: () => new Promise(() => {}),
+      },
+    };
+    const appWithPlaceholder = createApp({
+      db: hangingDb,
+      config: {
+        ...testConfig,
+        DATABASE_URL: 'mongodb+srv://user:<db_password>@cluster0.example.mongodb.net/safeway',
+      },
+      fetchImpl: createMockFetch(),
+    });
+
+    const start = Date.now();
+    const res = await request(appWithPlaceholder).get('/api/destinations/featured');
+    const elapsedMs = Date.now() - start;
+
+    expect(res.status).toBe(200);
+    expect(res.body.destinations).toHaveLength(6);
+    expect(elapsedMs).toBeLessThan(1200);
+  });
 });

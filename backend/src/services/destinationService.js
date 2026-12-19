@@ -36,21 +36,29 @@ function computeGlobalSummaryLevel(politicalLevel, healthLevel, disasterLevel) {
 }
 
 export function createDestinationService({ db, config, syncService, fetchImpl = fetch }) {
-  const hasDb = () => Boolean(config?.DATABASE_URL);
+  const hasDb = () =>
+    Boolean(config?.DATABASE_URL) && !/<[^>]+>/.test(String(config.DATABASE_URL));
+  const runDb = syncService?.runDbSafely
+    ? syncService.runDbSafely
+    : async (fn, fallback = null) => {
+        if (!hasDb()) return fallback;
+        try {
+          return await fn();
+        } catch {
+          return fallback;
+        }
+      };
 
   async function ensureFeaturedList() {
-    if (hasDb()) {
-      try {
-        const rows = await db.destination.findMany({
+    const rows = await runDb(
+      () =>
+        db.destination.findMany({
           where: { isFeatured: true },
           orderBy: { name: 'asc' },
-        });
-        if (rows.length > 0) return rows;
-      } catch {
-        // Fallback to default destinations
-      }
-    }
-    return DEFAULT_DESTINATIONS;
+        }),
+      []
+    );
+    return Array.isArray(rows) && rows.length > 0 ? rows : DEFAULT_DESTINATIONS;
   }
 
   async function getFeaturedWithRisks() {
@@ -367,10 +375,9 @@ export function createDestinationService({ db, config, syncService, fetchImpl = 
     if (trimmed.length < 2) return [];
     const lower = trimmed.toLowerCase();
 
-    let dbMatches = [];
-    if (hasDb()) {
-      try {
-        dbMatches = await db.destination.findMany({
+    let dbMatches = await runDb(
+      () =>
+        db.destination.findMany({
           where: {
             OR: [
               { name: { contains: trimmed, mode: 'insensitive' } },
@@ -378,11 +385,10 @@ export function createDestinationService({ db, config, syncService, fetchImpl = 
             ],
           },
           take: 5,
-        });
-      } catch {
-        dbMatches = [];
-      }
-    } else {
+        }),
+      null
+    );
+    if (!Array.isArray(dbMatches)) {
       dbMatches = Array.from(syncService.memoryCache.destinations.values()).filter(
         (d) => d.name.toLowerCase().includes(lower) || d.countryName.toLowerCase().includes(lower)
       );
@@ -489,15 +495,9 @@ export function createDestinationService({ db, config, syncService, fetchImpl = 
   }
 
   async function resolveDestinationBySlug(slug, hint = {}) {
-    if (hasDb()) {
-      try {
-        const existing = await db.destination.findUnique({ where: { slug } });
-        if (existing) {
-          return { ...existing, admin1: hint.admin1 || existing.admin1 || null };
-        }
-      } catch {
-        // continue
-      }
+    const existing = await runDb(() => db.destination.findUnique({ where: { slug } }), null);
+    if (existing) {
+      return { ...existing, admin1: hint.admin1 || existing.admin1 || null };
     }
 
     if (syncService.memoryCache.destinations.has(slug)) {
@@ -520,9 +520,9 @@ export function createDestinationService({ db, config, syncService, fetchImpl = 
         timezone: hint.tz || 'UTC',
         isFeatured: false,
       };
-      if (hasDb()) {
-        try {
-          const saved = await db.destination.upsert({
+      const saved = await runDb(
+        () =>
+          db.destination.upsert({
             where: { slug },
             update: {},
             create: {
@@ -535,12 +535,10 @@ export function createDestinationService({ db, config, syncService, fetchImpl = 
               longitude: dest.longitude,
               timezone: dest.timezone,
             },
-          });
-          return { ...saved, admin1: dest.admin1 };
-        } catch {
-          // fallback to memory
-        }
-      }
+          }),
+        null
+      );
+      if (saved) return { ...saved, admin1: dest.admin1 };
       syncService.memoryCache.destinations.set(slug, dest);
       return dest;
     }
@@ -563,9 +561,9 @@ export function createDestinationService({ db, config, syncService, fetchImpl = 
         timezone: top.timezone,
         isFeatured: false,
       };
-      if (hasDb()) {
-        try {
-          const saved = await db.destination.upsert({
+      const saved = await runDb(
+        () =>
+          db.destination.upsert({
             where: { slug },
             update: {},
             create: {
@@ -578,12 +576,10 @@ export function createDestinationService({ db, config, syncService, fetchImpl = 
               longitude: resolved.longitude,
               timezone: resolved.timezone,
             },
-          });
-          return { ...saved, admin1: resolved.admin1 };
-        } catch {
-          // fallback
-        }
-      }
+          }),
+        null
+      );
+      if (saved) return { ...saved, admin1: resolved.admin1 };
       syncService.memoryCache.destinations.set(slug, resolved);
       return resolved;
     }
@@ -622,30 +618,30 @@ export function createDestinationService({ db, config, syncService, fetchImpl = 
     const destination = await resolveDestinationBySlug(slug);
     if (!destination) return null;
 
-    if (hasDb() && /^[a-f\d]{24}$/i.test(destination.id || '')) {
-      try {
-        const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
-        const rows = await db.riskSnapshot.findMany({
-          where: {
-            destinationId: destination.id,
-            recordedAt: { gte: since },
-          },
-          orderBy: { recordedAt: 'asc' },
-          take: 60,
-        });
-        if (rows.length > 0) {
-          return rows.map((r) => ({
-            recordedAt: r.recordedAt,
-            overallScore: r.overallScore,
-            overallLevel: r.overallLevel,
-            weatherLevel: r.weatherLevel,
-            disasterLevel: r.disasterLevel,
-            healthLevel: r.healthLevel,
-            politicalLevel: r.politicalLevel,
-          }));
-        }
-      } catch {
-        // fallback below
+    if (/^[a-f\d]{24}$/i.test(destination.id || '')) {
+      const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+      const rows = await runDb(
+        () =>
+          db.riskSnapshot.findMany({
+            where: {
+              destinationId: destination.id,
+              recordedAt: { gte: since },
+            },
+            orderBy: { recordedAt: 'asc' },
+            take: 60,
+          }),
+        []
+      );
+      if (Array.isArray(rows) && rows.length > 0) {
+        return rows.map((r) => ({
+          recordedAt: r.recordedAt,
+          overallScore: r.overallScore,
+          overallLevel: r.overallLevel,
+          weatherLevel: r.weatherLevel,
+          disasterLevel: r.disasterLevel,
+          healthLevel: r.healthLevel,
+          politicalLevel: r.politicalLevel,
+        }));
       }
     }
 

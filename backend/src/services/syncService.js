@@ -183,12 +183,31 @@ export function createSyncService({ db, config, fetchImpl = fetch }) {
     countryInfo: new Map(),
   };
 
-  const hasDb = () => Boolean(config?.DATABASE_URL);
+  const hasDb = () =>
+    Boolean(config?.DATABASE_URL) && !/<[^>]+>/.test(String(config.DATABASE_URL));
+  let dbCooldownUntil = 0;
 
-  async function logFeedSync(source, status, recordsFetched, errorMessage, durationMs) {
-    if (!hasDb()) return;
+  async function runDbSafely(fn, fallback = null) {
+    if (!hasDb() || Date.now() < dbCooldownUntil) {
+      return fallback;
+    }
+    let timer;
     try {
-      await db.feedSyncLog.create({
+      const timeoutPromise = new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error('DB operation timed out')), 1500);
+      });
+      return await Promise.race([fn(), timeoutPromise]);
+    } catch {
+      dbCooldownUntil = Date.now() + 60_000;
+      return fallback;
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+
+  function logFeedSync(source, status, recordsFetched, errorMessage, durationMs) {
+    void runDbSafely(() =>
+      db.feedSyncLog.create({
         data: {
           source,
           status,
@@ -196,10 +215,8 @@ export function createSyncService({ db, config, fetchImpl = fetch }) {
           errorMessage: errorMessage ? String(errorMessage).slice(0, 500) : null,
           durationMs,
         },
-      });
-    } catch {
-      // Do not fail user requests if sync log write fails
-    }
+      })
+    );
   }
 
   async function getGlobalFeed(key, ttlMs, fetcher) {
@@ -207,21 +224,30 @@ export function createSyncService({ db, config, fetchImpl = fetch }) {
     if (entry.data && Date.now() - entry.fetchedAt < ttlMs) {
       return entry.data;
     }
+    if (entry.inFlight) {
+      return entry.inFlight;
+    }
 
     const start = Date.now();
-    try {
-      const data = await fetcher();
-      entry.data = data;
-      entry.fetchedAt = Date.now();
-      entry.error = null;
-      const count = data.features?.length ?? data.advisories?.length ?? data.items?.length ?? 0;
-      await logFeedSync(key, 'OK', count, null, Date.now() - start);
-      return data;
-    } catch (err) {
-      entry.error = err.message;
-      await logFeedSync(key, 'ERROR', 0, err.message, Date.now() - start);
-      return entry.data || null;
-    }
+    entry.inFlight = (async () => {
+      try {
+        const data = await fetcher();
+        entry.data = data;
+        entry.fetchedAt = Date.now();
+        entry.error = null;
+        const count = data.features?.length ?? data.advisories?.length ?? data.items?.length ?? 0;
+        logFeedSync(key, 'OK', count, null, Date.now() - start);
+        return data;
+      } catch (err) {
+        entry.error = err.message;
+        logFeedSync(key, 'ERROR', 0, err.message, Date.now() - start);
+        return entry.data || null;
+      } finally {
+        entry.inFlight = null;
+      }
+    })();
+
+    return entry.inFlight;
   }
 
   async function evaluateAndCacheDestination(destination, { startDate, endDate, forceRefresh = false } = {}) {
@@ -276,14 +302,14 @@ export function createSyncService({ db, config, fetchImpl = fetch }) {
 
     const isPersistedDest = /^[a-f\d]{24}$/i.test(destination.id || '');
     let overrides = [];
-    if (hasDb() && isPersistedDest) {
-      try {
-        overrides = await db.severityOverride.findMany({
-          where: { destinationId: destination.id, active: true },
-        });
-      } catch {
-        overrides = [];
-      }
+    if (isPersistedDest) {
+      overrides = await runDbSafely(
+        () =>
+          db.severityOverride.findMany({
+            where: { destinationId: destination.id, active: true },
+          }),
+        []
+      );
     }
 
     const computed = computeDestinationRisk({
@@ -304,8 +330,8 @@ export function createSyncService({ db, config, fetchImpl = fetch }) {
     memoryCache.snapshots.set(cacheKey, { computedAt: Date.now(), payload });
 
     // Persist snapshot & alerts to MongoDB when DB is configured and this is a standard (non-dated) refresh
-    if (hasDb() && !startDate && !endDate && isPersistedDest) {
-      try {
+    if (!startDate && !endDate && isPersistedDest) {
+      await runDbSafely(async () => {
         await db.riskSnapshot.create({
           data: {
             destinationId: destination.id,
@@ -355,9 +381,7 @@ export function createSyncService({ db, config, fetchImpl = fetch }) {
             },
           });
         }
-      } catch {
-        // Keep returning evaluated live snapshot even if persistence fails
-      }
+      });
     }
 
     return payload;
@@ -393,6 +417,7 @@ export function createSyncService({ db, config, fetchImpl = fetch }) {
 
   return {
     memoryCache,
+    runDbSafely,
     evaluateAndCacheDestination,
     getSafetyDetails,
     getGlobalFeedsSnapshot,
