@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Search } from 'lucide-react';
 import { apiFetch } from '../api/client.js';
+import { BoardStatusCell, buildCellInfo } from '../components/BoardStatusCell.jsx';
 import { RiskBadge } from '../components/RiskBadge.jsx';
 
 const DEFAULT_BOARD_ROWS = [
@@ -138,85 +139,18 @@ const CATEGORY_SOURCES = [
   },
 ];
 
-function buildCellInfo(dest) {
-  const factors = Array.isArray(dest.snapshot?.factors) ? dest.snapshot.factors : [];
-  const byCat = Object.fromEntries(factors.map((f) => [f.category, f]));
-  const overallScore = dest.snapshot?.overallScore ?? null;
-  const completeness = dest.snapshot?.dataCompleteness ?? 0;
-
-  return {
-    weather: {
-      title: 'Weather & Forecast',
-      score: dest.snapshot?.weatherScore ?? byCat.WEATHER?.score ?? null,
-      reason: byCat.WEATHER?.reason || 'Weather forecast data is not available yet.',
-      sourceName: byCat.WEATHER?.sourceName || 'Open-Meteo Weather & Forecast',
-    },
-    disasters: {
-      title: 'Natural Disasters',
-      score: dest.snapshot?.disasterScore ?? byCat.DISASTER?.score ?? null,
-      reason: byCat.DISASTER?.reason || 'Disaster and earthquake feed data is not available yet.',
-      sourceName: byCat.DISASTER?.sourceName || 'GDACS & USGS Earthquakes',
-    },
-    health: {
-      title: 'Health Outbreaks',
-      score: dest.snapshot?.healthScore ?? byCat.HEALTH?.score ?? null,
-      reason: byCat.HEALTH?.reason || 'Health outbreak feed data is not available yet.',
-      sourceName: byCat.HEALTH?.sourceName || 'WHO Disease Outbreak News',
-    },
-    political: {
-      title: 'Political & Safety',
-      score: dest.snapshot?.politicalScore ?? byCat.POLITICAL?.score ?? null,
-      reason: byCat.POLITICAL?.reason || 'Official government advisory data is not available yet.',
-      sourceName: byCat.POLITICAL?.sourceName || 'US Department of State Travel Advisories',
-    },
-    overall: {
-      title: 'Overall Risk',
-      score: overallScore,
-      reason:
-        byCat.OVERALL_RULE?.reason ||
-        (overallScore !== null
-          ? `Weighted score (${completeness}% source coverage): Political 30%, Weather 25%, Disasters 25%, Health 20%.`
-          : 'Live destination feeds are not available yet.'),
-      sourceName: 'SafeWay Rule Engine',
-    },
-  };
-}
-
-function BoardStatusCell({
-  level,
-  info,
-  align = 'left',
-  dropUp = false,
-  badgeClass = 'w-full justify-start',
-}) {
-  const alignClass = align === 'right' ? 'right-0' : 'left-0';
-  const verticalClass = dropUp ? 'bottom-full mb-2' : 'top-full mt-2';
-
-  return (
-    <div className="relative group/cell min-w-0">
-      <div className="rounded-[4px] transition-all duration-150 group-hover/cell:-translate-y-[1px] motion-reduce:group-hover/cell:translate-y-0 group-hover/cell:ring-2 group-hover/cell:ring-[#14213D] dark:group-hover/cell:ring-white">
-        <RiskBadge level={level} size="sm" className={badgeClass} />
-      </div>
-
-      <div
-        role="tooltip"
-        className={`hidden md:block pointer-events-none opacity-0 group-hover/cell:opacity-100 group-focus-within/cell:opacity-100 transition-opacity duration-150 absolute ${verticalClass} ${alignClass} z-40 w-72 sm:w-80 rounded-[4px] border-2 border-[#14213D] dark:border-slate-500 bg-white dark:bg-[#111827] p-3.5 text-left text-xs sm:text-sm text-[#14213D] dark:text-slate-100`}
-      >
-        <div className="flex items-center justify-between gap-2 pb-1.5 mb-2 border-b border-slate-200 dark:border-slate-700">
-          <span className="font-extrabold uppercase tracking-wider text-xs">{info.title}</span>
-          {info.score !== null && (
-            <span className="px-2 py-0.5 rounded-[4px] bg-[#EDF2F5] dark:bg-slate-800 font-extrabold text-xs">
-              {info.score}/100
-            </span>
-          )}
-        </div>
-        <p className="text-[#14213D] dark:text-slate-200 leading-snug">{info.reason}</p>
-        <p className="mt-2 text-[11px] font-bold uppercase tracking-wider text-[#1D5FBF] dark:text-blue-400">
-          Source: {info.sourceName}
-        </p>
-      </div>
-    </div>
-  );
+function buildDetailPath(row) {
+  if (!row.latitude && !row.longitude) return `/destinations/${row.slug}`;
+  const params = new URLSearchParams({
+    name: row.name,
+    country: row.countryName,
+    iso: row.isoCode || row.code || '',
+    lat: String(row.latitude),
+    lon: String(row.longitude),
+  });
+  if (row.admin1) params.set('admin1', row.admin1);
+  if (row.timezone) params.set('tz', row.timezone);
+  return `/destinations/${row.slug}?${params.toString()}`;
 }
 
 function DestinationSearchForm({
@@ -245,7 +179,7 @@ function DestinationSearchForm({
             autoComplete="off"
             value={query}
             onChange={(e) => onChange(e.target.value)}
-            placeholder="Enter city or country (e.g. Tokyo, Lisbon)"
+            placeholder="Enter city, state, or country (e.g. Tokyo, Texas, India)"
             className="w-full h-12 pl-10 pr-4 rounded-[4px] border-2 border-[#14213D] dark:border-slate-500 bg-white dark:bg-[#1a2333] text-[#14213D] dark:text-white placeholder:text-slate-500 text-base font-medium focus:outline-none focus:ring-2 focus:ring-[#1D5FBF]"
           />
         </div>
@@ -271,10 +205,14 @@ function DestinationSearchForm({
                 className="w-full px-4 py-2.5 text-left hover:bg-[#EDF2F5] dark:hover:bg-[#232f44] flex items-center justify-between gap-2 text-sm"
               >
                 <span className="font-bold text-[#14213D] dark:text-white">
-                  {item.name}, {item.countryName}
+                  {item.name}
+                  {item.admin1 && item.admin1.toLowerCase() !== item.name.toLowerCase() ? `, ${item.admin1}` : ''}
+                  {item.countryName && item.countryName.toLowerCase() !== item.name.toLowerCase()
+                    ? `, ${item.countryName}`
+                    : ''}
                 </span>
                 <span className="text-xs font-bold uppercase text-[#4A5568] dark:text-slate-400">
-                  {item.isoCode || 'INTL'}
+                  {item.kind || item.isoCode || 'INTL'}
                 </span>
               </button>
             </li>
@@ -289,23 +227,43 @@ export function LandingPage() {
   const navigate = useNavigate();
   const [heroQuery, setHeroQuery] = useState('');
   const [heroSuggestions, setHeroSuggestions] = useState([]);
-  const [boardRows, setBoardRows] = useState(() =>
+
+  const [featuredRows, setFeaturedRows] = useState(() =>
     DEFAULT_BOARD_ROWS.map((d) => ({ ...d, info: buildCellInfo({ snapshot: null }) }))
   );
   const [boardStatus, setBoardStatus] = useState('loading');
   const [lastSyncedAt, setLastSyncedAt] = useState(null);
+
+  const [boardScope, setBoardScope] = useState('featured');
+  const [countriesList, setCountriesList] = useState([]);
+  const [countriesLoaded, setCountriesLoaded] = useState(false);
+  const [boardFilter, setBoardFilter] = useState('');
+  const [boardPage, setBoardPage] = useState(1);
+
+  const [selectedIso, setSelectedIso] = useState('US');
+  const [countryStates, setCountryStates] = useState([]);
+  const [selectedState, setSelectedState] = useState('');
+  const [stateCities, setStateCities] = useState([]);
+  const [citiesTotalPages, setCitiesTotalPages] = useState(1);
+  const [citiesTotalCount, setCitiesTotalCount] = useState(0);
+
+  const [liveBatchMap, setLiveBatchMap] = useState({});
+  const [batchLoading, setBatchLoading] = useState(false);
 
   useEffect(() => {
     let active = true;
     apiFetch('/api/destinations/featured')
       .then((data) => {
         if (active && Array.isArray(data.destinations) && data.destinations.length > 0) {
-          setBoardRows(
+          setFeaturedRows(
             data.destinations.map((dest) => ({
               slug: dest.slug,
               code: (dest.isoCode || dest.name.slice(0, 3)).toUpperCase(),
               name: dest.name,
               countryName: dest.countryName,
+              isoCode: dest.isoCode,
+              latitude: dest.latitude,
+              longitude: dest.longitude,
               weather: dest.snapshot?.weatherLevel || 'UNKNOWN',
               disasters: dest.snapshot?.disasterLevel || 'UNKNOWN',
               health: dest.snapshot?.healthLevel || 'UNKNOWN',
@@ -330,6 +288,198 @@ export function LandingPage() {
   }, []);
 
   useEffect(() => {
+    if (boardScope === 'featured' || countriesLoaded) return;
+    let active = true;
+    apiFetch('/api/destinations/countries')
+      .then((res) => {
+        if (active && Array.isArray(res.countries)) {
+          setCountriesList([...res.countries].sort((a, b) => a.name.localeCompare(b.name)));
+          setCountriesLoaded(true);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [boardScope, countriesLoaded]);
+
+  useEffect(() => {
+    if (boardScope !== 'region' || !selectedIso) return;
+    let active = true;
+    setSelectedState('');
+    setStateCities([]);
+    setBoardPage(1);
+    apiFetch(`/api/destinations/countries/${encodeURIComponent(selectedIso)}/states`)
+      .then((res) => {
+        if (active) {
+          setCountryStates(res.states || []);
+        }
+      })
+      .catch(() => {
+        if (active) setCountryStates([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [boardScope, selectedIso]);
+
+  useEffect(() => {
+    if (boardScope !== 'region' || !selectedIso || !selectedState) {
+      setStateCities([]);
+      return;
+    }
+    let active = true;
+    const endpoint =
+      selectedState === 'ALL'
+        ? `/api/destinations/countries/${encodeURIComponent(selectedIso)}/cities?q=${encodeURIComponent(boardFilter)}&page=${boardPage}&limit=8`
+        : `/api/destinations/countries/${encodeURIComponent(selectedIso)}/states/${encodeURIComponent(selectedState)}/cities?q=${encodeURIComponent(boardFilter)}&page=${boardPage}&limit=8`;
+    apiFetch(endpoint)
+      .then((res) => {
+        if (active) {
+          setStateCities(res.cities || []);
+          setCitiesTotalPages(res.totalPages || 1);
+          setCitiesTotalCount(res.totalCities || 0);
+        }
+      })
+      .catch(() => {
+        if (active) setStateCities([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [boardScope, selectedIso, selectedState, boardFilter, boardPage]);
+
+  const evaluateVisibleBatch = useCallback(async (items) => {
+    if (!Array.isArray(items) || items.length === 0) return;
+    setBatchLoading(true);
+    try {
+      const payload = {
+        items: items.slice(0, 8).map((item) => ({
+          slug: item.slug,
+          name: item.name,
+          admin1: item.admin1 || null,
+          countryName: item.countryName || item.name,
+          isoCode: item.isoCode || item.countryCode || '',
+          latitude: Number(item.latitude) || 0,
+          longitude: Number(item.longitude) || 0,
+          timezone: item.timezone || 'UTC',
+        })),
+      };
+      const res = await apiFetch('/api/destinations/batch-evaluate', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+      setLiveBatchMap((prev) => {
+        const next = { ...prev };
+        for (const r of res.results || []) {
+          next[r.slug] = r;
+        }
+        return next;
+      });
+    } catch {
+      // Leave baseline global values when batch fails
+    } finally {
+      setBatchLoading(false);
+    }
+  }, []);
+
+  const visibleRawItems = useMemo(() => {
+    if (boardScope === 'featured') return [];
+    const q = boardFilter.trim().toLowerCase();
+    if (boardScope === 'countries') {
+      const filtered = countriesList.filter(
+        (c) => !q || c.name.toLowerCase().includes(q) || c.isoCode.toLowerCase().includes(q)
+      );
+      return filtered.slice((boardPage - 1) * 8, boardPage * 8);
+    }
+    if (selectedState) {
+      return stateCities;
+    }
+    const filteredStates = countryStates.filter(
+      (s) => !q || s.name.toLowerCase().includes(q) || s.stateCode.toLowerCase().includes(q)
+    );
+    return filteredStates.slice((boardPage - 1) * 8, boardPage * 8);
+  }, [boardScope, countriesList, countryStates, selectedState, stateCities, boardFilter, boardPage]);
+
+  useEffect(() => {
+    if (boardScope === 'featured' || visibleRawItems.length === 0) return;
+    const missing = visibleRawItems.filter((item) => !liveBatchMap[item.slug]);
+    if (missing.length > 0) {
+      evaluateVisibleBatch(missing);
+    }
+  }, [boardScope, visibleRawItems, liveBatchMap, evaluateVisibleBatch]);
+
+  const boardRows = useMemo(() => {
+    if (boardScope === 'featured') return featuredRows;
+
+    return visibleRawItems.map((item) => {
+      const live = liveBatchMap[item.slug];
+      const baseCountryName = item.countryName || item.name;
+      const code = (item.stateCode || item.isoCode || item.countryCode || item.name.slice(0, 3)).toUpperCase();
+      const subtitleParts = [];
+      if (item.admin1) subtitleParts.push(item.admin1);
+      if (item.countryName && item.countryName !== item.name) subtitleParts.push(item.countryName);
+      if (item.stateCount !== undefined) subtitleParts.push(`${item.stateCount} states`);
+      if (item.cityCount !== undefined) subtitleParts.push(`${item.cityCount} cities`);
+      if (item.currency) subtitleParts.push(item.currency);
+      if (item.phonecode) subtitleParts.push(`+${item.phonecode}`);
+      if (live?.currentTempC !== null && live?.currentTempC !== undefined) {
+        subtitleParts.push(`${Math.round(live.currentTempC)}°C ${live.currentWeatherLabel || ''}`.trim());
+      }
+
+      const mergedForInfo = live
+        ? { snapshot: live, politicalLabel: item.politicalLabel }
+        : {
+            snapshot: {
+              politicalLevel: item.politicalLevel || 'UNKNOWN',
+              healthLevel: item.healthLevel || 'UNKNOWN',
+              disasterLevel: item.disasterLevel || 'UNKNOWN',
+              overallLevel: item.globalLevel || 'UNKNOWN',
+              overallScore: null,
+              factors: [],
+            },
+            politicalLabel: item.politicalLabel,
+          };
+
+      return {
+        slug: item.slug,
+        code,
+        name: item.name,
+        admin1: item.admin1 || (boardScope === 'region' && !selectedState ? item.name : null),
+        countryName: baseCountryName,
+        isoCode: item.isoCode || item.countryCode || '',
+        latitude: item.latitude,
+        longitude: item.longitude,
+        timezone: item.timezone || 'UTC',
+        subtitle: subtitleParts.join(' · ') || `${Number(item.latitude).toFixed(2)}, ${Number(item.longitude).toFixed(2)}`,
+        weather: live?.weatherLevel || 'UNKNOWN',
+        disasters: live?.disasterLevel || item.disasterLevel || 'UNKNOWN',
+        health: live?.healthLevel || item.healthLevel || 'UNKNOWN',
+        political: live?.politicalLevel || item.politicalLevel || 'UNKNOWN',
+        overall: live?.overallLevel || item.globalLevel || 'UNKNOWN',
+        overallScore: live?.overallScore ?? null,
+        info: buildCellInfo(mergedForInfo),
+      };
+    });
+  }, [boardScope, featuredRows, visibleRawItems, liveBatchMap, selectedState]);
+
+  const totalBoardPages = useMemo(() => {
+    if (boardScope === 'featured') return 1;
+    const q = boardFilter.trim().toLowerCase();
+    if (boardScope === 'countries') {
+      const count = countriesList.filter(
+        (c) => !q || c.name.toLowerCase().includes(q) || c.isoCode.toLowerCase().includes(q)
+      ).length;
+      return Math.max(1, Math.ceil(count / 8));
+    }
+    if (selectedState) return citiesTotalPages;
+    const count = countryStates.filter(
+      (s) => !q || s.name.toLowerCase().includes(q) || s.stateCode.toLowerCase().includes(q)
+    ).length;
+    return Math.max(1, Math.ceil(count / 8));
+  }, [boardScope, boardFilter, countriesList, countryStates, selectedState, citiesTotalPages]);
+
+  useEffect(() => {
     const trimmed = heroQuery.trim();
     if (trimmed.length < 2) {
       setHeroSuggestions([]);
@@ -337,7 +487,7 @@ export function LandingPage() {
     }
     const timer = setTimeout(() => {
       apiFetch(`/api/destinations/search?q=${encodeURIComponent(trimmed)}`)
-        .then((data) => setHeroSuggestions((data.results || []).slice(0, 5)))
+        .then((data) => setHeroSuggestions((data.results || []).slice(0, 6)))
         .catch(() => setHeroSuggestions([]));
     }, 220);
     return () => clearTimeout(timer);
@@ -386,8 +536,8 @@ export function LandingPage() {
             </h1>
 
             <p className="text-base sm:text-lg text-[#4A5568] dark:text-slate-300 leading-relaxed max-w-lg">
-              Check weather forecasts, natural disasters, health notices, and government travel advisories in one place
-              before booking or boarding.
+              Check weather forecasts, natural disasters, health notices, and government travel advisories for any
+              country, state, or city before booking or boarding.
             </p>
 
             <DestinationSearchForm
@@ -400,14 +550,15 @@ export function LandingPage() {
             />
 
             <p className="text-xs font-semibold text-[#4A5568] dark:text-slate-400">
-              Click any destination row on the departures board to open its full risk report and official sources.
+              Switch between Featured Hubs, all 250 Countries, or drill down by Country, State, and City directly on
+              the departures board below.
             </p>
           </div>
 
           {/* Right column: Departure Board */}
           <div className="min-w-0">
             <div className="rounded-[4px] border-2 border-[#14213D] dark:border-slate-600 bg-white dark:bg-[#1a2333] overflow-visible">
-              <div className="px-4 py-3 border-b-2 border-[#14213D] dark:border-slate-600 bg-[#EDF2F5] dark:bg-[#232f44] rounded-t-[2px] flex flex-wrap items-center justify-between gap-2">
+              <div className="px-4 py-3 border-b-2 border-[#14213D] dark:border-slate-600 bg-[#EDF2F5] dark:bg-[#232f44] rounded-t-[2px] flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5">
                   <span
                     className="inline-block w-3 h-3 rounded-[2px] bg-[#FFC629] border border-[#14213D]"
@@ -417,14 +568,102 @@ export function LandingPage() {
                     Destination Risk Departures
                   </h2>
                 </div>
-                <span className="text-xs font-bold uppercase tracking-wider text-[#4A5568] dark:text-slate-300">
-                  {boardStatus === 'loading'
-                    ? 'Checking feeds...'
-                    : lastSyncedAt
-                      ? `Updated ${new Date(lastSyncedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
-                      : 'Feed status'}
-                </span>
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {[
+                    { key: 'featured', label: 'Featured Hubs (6)' },
+                    { key: 'countries', label: 'All Countries (250)' },
+                    { key: 'region', label: 'States & Cities' },
+                  ].map((tab) => (
+                    <button
+                      key={tab.key}
+                      type="button"
+                      onClick={() => {
+                        setBoardScope(tab.key);
+                        setBoardFilter('');
+                        setBoardPage(1);
+                      }}
+                      className={`px-2.5 py-1 rounded-[4px] border text-[11px] font-extrabold uppercase tracking-wider transition-colors ${
+                        boardScope === tab.key
+                          ? 'bg-[#FFC629] text-[#14213D] border-[#14213D]'
+                          : 'bg-white dark:bg-[#1a2333] text-[#14213D] dark:text-slate-200 border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800'
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                  <span className="ml-2 text-xs font-bold uppercase tracking-wider text-[#4A5568] dark:text-slate-300">
+                    {batchLoading
+                      ? 'Evaluating live feeds...'
+                      : boardStatus === 'loading'
+                        ? 'Checking feeds...'
+                        : lastSyncedAt
+                          ? `Updated ${new Date(lastSyncedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+                          : 'Feed status'}
+                  </span>
+                </div>
               </div>
+
+              {boardScope !== 'featured' && (
+                <div className="px-4 py-3 border-b border-slate-300 dark:border-slate-700 bg-[#F7F9F8] dark:bg-[#151e2e] flex flex-col md:flex-row gap-2.5 md:items-center">
+                  {boardScope === 'region' && (
+                    <>
+                      <select
+                        aria-label="Select country on board"
+                        value={selectedIso}
+                        onChange={(e) => {
+                          setSelectedIso(e.target.value);
+                          setBoardFilter('');
+                          setBoardPage(1);
+                        }}
+                        className="h-9 px-2.5 rounded-[4px] border border-slate-300 dark:border-slate-600 bg-white dark:bg-[#1a2333] text-xs font-bold"
+                      >
+                        {countriesList.map((c) => (
+                          <option key={c.isoCode} value={c.isoCode}>
+                            {c.name} ({c.isoCode}) — {c.stateCount} states
+                          </option>
+                        ))}
+                      </select>
+
+                      <select
+                        aria-label="Select state or region on board"
+                        value={selectedState}
+                        onChange={(e) => {
+                          setSelectedState(e.target.value);
+                          setBoardFilter('');
+                          setBoardPage(1);
+                        }}
+                        className="h-9 px-2.5 rounded-[4px] border border-slate-300 dark:border-slate-600 bg-white dark:bg-[#1a2333] text-xs font-bold"
+                      >
+                        <option value="">All States / Regions ({countryStates.length})</option>
+                        <option value="ALL">All Cities in Country</option>
+                        {countryStates.map((s) => (
+                          <option key={s.stateCode} value={s.stateCode}>
+                            {s.name} ({s.cityCount} cities)
+                          </option>
+                        ))}
+                      </select>
+                    </>
+                  )}
+
+                  <input
+                    type="text"
+                    value={boardFilter}
+                    onChange={(e) => {
+                      setBoardFilter(e.target.value);
+                      setBoardPage(1);
+                    }}
+                    placeholder={
+                      boardScope === 'countries'
+                        ? 'Filter 250 countries (e.g. India, IN, Brazil)...'
+                        : selectedState
+                          ? `Filter ${citiesTotalCount} cities...`
+                          : 'Filter states/regions...'
+                    }
+                    className="h-9 flex-1 px-3 rounded-[4px] border border-slate-300 dark:border-slate-600 bg-white dark:bg-[#1a2333] text-xs font-semibold"
+                  />
+                </div>
+              )}
 
               {/* Desktop table header */}
               <div
@@ -445,23 +684,22 @@ export function LandingPage() {
                   const isLastRow = index === boardRows.length - 1;
                   return (
                     <motion.div
-                      key={row.slug}
+                      key={`${boardScope}-${row.slug}-${index}`}
                       initial={{ opacity: 0, rotateX: -75 }}
                       animate={{ opacity: 1, rotateX: 0 }}
-                      transition={{ duration: 0.38, delay: index * 0.09, ease: 'easeOut' }}
+                      transition={{ duration: 0.38, delay: index * 0.06, ease: 'easeOut' }}
                       style={{ transformPerspective: 800, transformOrigin: 'top center' }}
                       className="relative hover:z-20 focus-within:z-20"
                     >
                       <Link
-                        to={`/destinations/${row.slug}`}
+                        to={buildDetailPath(row)}
                         className={`block px-4 py-3.5 hover:bg-[#EDF2F5] dark:hover:bg-[#232f44] transition-colors focus:outline-none focus:bg-[#EDF2F5] dark:focus:bg-[#232f44] ${
                           isLastRow ? 'rounded-b-[2px]' : ''
                         }`}
                       >
                         {/* Desktop layout */}
                         <div className="hidden md:grid md:grid-cols-[minmax(160px,1.25fr)_repeat(4,minmax(110px,1fr))_minmax(150px,1.1fr)] gap-3 items-center">
-                          {/* Right column: Departure Board */}
-          <div className="min-w-0">
+                          <div className="min-w-0">
                             <div className="flex items-center gap-2">
                               <span className="px-1.5 py-0.5 rounded-[4px] bg-[#14213D] text-[#FFC629] text-[11px] font-extrabold tracking-wider shrink-0">
                                 {row.code}
@@ -471,7 +709,7 @@ export function LandingPage() {
                               </span>
                             </div>
                             <div className="text-xs text-[#4A5568] dark:text-slate-400 mt-0.5 truncate">
-                              {row.countryName}
+                              {row.subtitle || row.countryName}
                             </div>
                           </div>
 
@@ -509,7 +747,7 @@ export function LandingPage() {
                                   {row.name}
                                 </div>
                                 <div className="text-xs text-[#4A5568] dark:text-slate-400 truncate">
-                                  {row.countryName}
+                                  {row.subtitle || row.countryName}
                                 </div>
                               </div>
                             </div>
@@ -563,10 +801,37 @@ export function LandingPage() {
                   );
                 })}
               </div>
+
+              {boardScope !== 'featured' && (
+                <div className="px-4 py-2.5 border-t border-slate-300 dark:border-slate-700 bg-[#F7F9F8] dark:bg-[#151e2e] flex items-center justify-between text-xs font-bold">
+                  <span>
+                    Page {boardPage} of {totalBoardPages}
+                  </span>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      disabled={boardPage <= 1}
+                      onClick={() => setBoardPage((p) => Math.max(1, p - 1))}
+                      className="px-3 py-1 rounded-[4px] border border-slate-300 dark:border-slate-600 disabled:opacity-40"
+                    >
+                      Previous
+                    </button>
+                    <button
+                      type="button"
+                      disabled={boardPage >= totalBoardPages}
+                      onClick={() => setBoardPage((p) => Math.min(totalBoardPages, p + 1))}
+                      className="px-3 py-1 rounded-[4px] border border-slate-300 dark:border-slate-600 disabled:opacity-40"
+                    >
+                      Next
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
+
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[4px] border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#1a2333] px-4 py-3 text-sm">
               <span className="font-semibold text-[#4A5568] dark:text-slate-300">
-                Looking for another country, state, or city?
+                Open the full Global Risk Explorer with live stats for all 250 countries, states, and cities.
               </span>
               <Link
                 to="/explore"
@@ -676,11 +941,13 @@ export function LandingPage() {
                 <div className="md:col-span-1 text-sm font-extrabold text-[#1D5FBF] dark:text-blue-400">
                   {item.weight}
                 </div>
-                <div className="md:col-span-4 text-sm">
-                  <div className="font-bold text-[#14213D] dark:text-slate-100">{item.source}</div>
-                  <div className="text-xs text-[#4A5568] dark:text-slate-400 font-mono">{item.sourceDomain}</div>
+                <div className="md:col-span-4 space-y-0.5">
+                  <div className="text-sm font-bold text-[#14213D] dark:text-white">{item.source}</div>
+                  <div className="text-xs font-semibold text-[#4A5568] dark:text-slate-400">{item.sourceDomain}</div>
                 </div>
-                <div className="md:col-span-4 text-sm text-[#4A5568] dark:text-slate-300">{item.whatItChecks}</div>
+                <div className="md:col-span-4 text-sm text-[#4A5568] dark:text-slate-300 leading-relaxed">
+                  {item.whatItChecks}
+                </div>
               </div>
             ))}
           </div>
@@ -691,10 +958,13 @@ export function LandingPage() {
       <section className="border-t border-slate-300 dark:border-slate-700 bg-white dark:bg-[#1a2333] py-10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="border-l-4 border-[#FFC629] bg-[#F7F9F8] dark:bg-[#111827] border border-slate-300 dark:border-slate-700 rounded-[4px] p-4 sm:p-5">
-            <p className="text-sm text-[#14213D] dark:text-slate-200 leading-relaxed">
-              <strong>Advisory Disclaimer:</strong> Information on SafeWay is advisory only and uses documented rules
-              with public feeds and weather forecasts. Always verify entry requirements, local conditions, and emergency
-              guidance with official government authorities before traveling.
+            <h2 className="text-sm font-extrabold uppercase tracking-wider text-[#14213D] dark:text-white">
+              Advisory Disclaimer
+            </h2>
+            <p className="mt-1 text-sm text-[#4A5568] dark:text-slate-300 leading-relaxed">
+              Risk scores and alerts on SafeWay are informational and rule-based over public data feeds. Always confirm
+              official travel advisories, entry rules, and emergency instructions with local authorities and your embassy
+              before departure.
             </p>
           </div>
         </div>

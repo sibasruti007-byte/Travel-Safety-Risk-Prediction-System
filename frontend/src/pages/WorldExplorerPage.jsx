@@ -2,12 +2,13 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ChevronRight, Globe2, MapPin, RefreshCw, Search } from 'lucide-react';
 import { apiFetch } from '../api/client.js';
+import { BoardStatusCell, buildCellInfo } from '../components/BoardStatusCell.jsx';
 import { RiskBadge } from '../components/RiskBadge.jsx';
 
 function buildDetailUrl(item) {
   const params = new URLSearchParams({
     name: item.name,
-    country: item.countryName,
+    country: item.countryName || item.name,
     iso: item.isoCode || item.countryCode || '',
     lat: String(item.latitude),
     lon: String(item.longitude),
@@ -15,6 +16,30 @@ function buildDetailUrl(item) {
   if (item.admin1) params.set('admin1', item.admin1);
   if (item.timezone) params.set('tz', item.timezone);
   return `/destinations/${item.slug}?${params.toString()}`;
+}
+
+function buildRowCells(item, live) {
+  const weather = live?.weatherLevel || 'UNKNOWN';
+  const disasters = live?.disasterLevel || item.disasterLevel || 'UNKNOWN';
+  const health = live?.healthLevel || item.healthLevel || 'UNKNOWN';
+  const political = live?.politicalLevel || item.politicalLevel || 'UNKNOWN';
+  const overall = live?.overallLevel || item.globalLevel || 'UNKNOWN';
+  const overallScore = live?.overallScore ?? null;
+  const info = live
+    ? buildCellInfo({ snapshot: live, politicalLabel: item.politicalLabel })
+    : buildCellInfo({
+        snapshot: {
+          weatherLevel: 'UNKNOWN',
+          disasterLevel: disasters,
+          healthLevel: health,
+          politicalLevel: political,
+          overallLevel: overall,
+          overallScore: null,
+          factors: [],
+        },
+        politicalLabel: item.politicalLabel,
+      });
+  return { weather, disasters, health, political, overall, overallScore, info };
 }
 
 export function WorldExplorerPage() {
@@ -93,8 +118,8 @@ export function WorldExplorerPage() {
     setWorldError('');
     const endpoint =
       selectedStateCode === 'ALL'
-        ? `/api/destinations/countries/${encodeURIComponent(selectedCountryIso)}/cities?q=${encodeURIComponent(cityFilter)}&page=${cityPage}&limit=12`
-        : `/api/destinations/countries/${encodeURIComponent(selectedCountryIso)}/states/${encodeURIComponent(selectedStateCode)}/cities?q=${encodeURIComponent(cityFilter)}&page=${cityPage}&limit=12`;
+        ? `/api/destinations/countries/${encodeURIComponent(selectedCountryIso)}/cities?q=${encodeURIComponent(cityFilter)}&page=${cityPage}&limit=10`
+        : `/api/destinations/countries/${encodeURIComponent(selectedCountryIso)}/states/${encodeURIComponent(selectedStateCode)}/cities?q=${encodeURIComponent(cityFilter)}&page=${cityPage}&limit=10`;
 
     apiFetch(endpoint)
       .then((res) => {
@@ -116,11 +141,11 @@ export function WorldExplorerPage() {
     setBatchLoading(true);
     try {
       const payload = {
-        items: items.slice(0, 12).map((item) => ({
+        items: items.slice(0, 10).map((item) => ({
           slug: item.slug,
           name: item.name,
           admin1: item.admin1 || null,
-          countryName: item.countryName,
+          countryName: item.countryName || item.name,
           isoCode: item.countryCode || item.isoCode || '',
           latitude: Number(item.latitude),
           longitude: Number(item.longitude),
@@ -159,8 +184,8 @@ export function WorldExplorerPage() {
     });
   }, [worldData, countryFilter, levelFilter]);
 
-  const countryTotalPages = Math.max(1, Math.ceil(filteredCountries.length / 25));
-  const pagedCountries = filteredCountries.slice((countryPage - 1) * 25, countryPage * 25);
+  const countryTotalPages = Math.max(1, Math.ceil(filteredCountries.length / 10));
+  const pagedCountries = filteredCountries.slice((countryPage - 1) * 10, countryPage * 10);
 
   const filteredStates = useMemo(() => {
     const list = countryDetail?.states || [];
@@ -168,8 +193,16 @@ export function WorldExplorerPage() {
     return list.filter((s) => !q || s.name.toLowerCase().includes(q) || s.stateCode.toLowerCase().includes(q));
   }, [countryDetail, stateFilter]);
 
-  const stateTotalPages = Math.max(1, Math.ceil(filteredStates.length / 12));
-  const pagedStates = filteredStates.slice((statePage - 1) * 12, statePage * 12);
+  const stateTotalPages = Math.max(1, Math.ceil(filteredStates.length / 10));
+  const pagedStates = filteredStates.slice((statePage - 1) * 10, statePage * 10);
+
+  useEffect(() => {
+    if (selectedCountryIso || pagedCountries.length === 0) return;
+    const missing = pagedCountries.filter((c) => !liveMap[c.slug]);
+    if (missing.length > 0) {
+      runBatchEvaluation(missing);
+    }
+  }, [selectedCountryIso, pagedCountries, liveMap, runBatchEvaluation]);
 
   useEffect(() => {
     if (!selectedCountryIso || selectedStateCode || pagedStates.length === 0) return;
@@ -201,11 +234,7 @@ export function WorldExplorerPage() {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6">
       <div className="border-l-4 border-[#FFC629] pl-3 space-y-1">
         <div className="flex flex-wrap items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#1D5FBF] dark:text-blue-400">
-          <button
-            type="button"
-            onClick={() => setSearchParams({})}
-            className="hover:underline"
-          >
+          <button type="button" onClick={() => setSearchParams({})} className="hover:underline">
             World (All Countries)
           </button>
           {selectedCountryIso && (
@@ -236,8 +265,8 @@ export function WorldExplorerPage() {
               : `${citiesData?.state?.name || citiesData?.country?.name || ''} — Cities & Towns`}
         </h1>
         <p className="text-sm text-[#4A5568] dark:text-slate-300">
-          Live risk telemetry from US State Department Advisories, WHO Disease Outbreak News, GDACS Disasters, USGS
-          Earthquakes, and Open-Meteo Weather.
+          Live Weather, Disasters, Health, Political, and Overall risk data with hover factor explanations across all
+          250 countries, states/regions, and cities.
         </p>
       </div>
 
@@ -318,6 +347,15 @@ export function WorldExplorerPage() {
                   {lvl}
                 </button>
               ))}
+              <button
+                type="button"
+                disabled={batchLoading || pagedCountries.length === 0}
+                onClick={() => runBatchEvaluation(pagedCountries)}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-[4px] border border-[#14213D] text-xs font-extrabold"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${batchLoading ? 'animate-spin' : ''}`} aria-hidden="true" />
+                Live Refresh
+              </button>
             </div>
           </div>
 
@@ -326,66 +364,97 @@ export function WorldExplorerPage() {
               Loading live global feeds across 250 countries and territories...
             </div>
           ) : (
-            <div className="rounded-[4px] border-2 border-[#14213D] dark:border-slate-600 bg-white dark:bg-[#1a2333] divide-y divide-slate-200 dark:divide-slate-700">
+            <div className="rounded-[4px] border-2 border-[#14213D] dark:border-slate-600 bg-white dark:bg-[#1a2333] divide-y divide-slate-200 dark:divide-slate-700 overflow-visible">
               <div
-                className="hidden lg:grid lg:grid-cols-[minmax(180px,1.5fr)_repeat(3,minmax(120px,1fr))_minmax(220px,1.2fr)] gap-3 px-4 py-2.5 bg-[#EDF2F5] dark:bg-[#232f44] text-[11px] font-extrabold uppercase tracking-wider"
+                className="hidden lg:grid lg:grid-cols-[minmax(190px,1.5fr)_repeat(4,minmax(100px,1fr))_minmax(130px,1fr)_minmax(195px,1.2fr)] gap-3 px-4 py-2.5 bg-[#EDF2F5] dark:bg-[#232f44] text-[11px] font-extrabold uppercase tracking-wider"
                 aria-hidden="true"
               >
-                <div>Country / Territory</div>
-                <div>Political (State Dept)</div>
-                <div>Health (WHO)</div>
-                <div>Disasters (GDACS)</div>
-                <div className="text-right">Drill Down</div>
+                <div>Country / Info</div>
+                <div>Weather</div>
+                <div>Disasters</div>
+                <div>Health</div>
+                <div>Political</div>
+                <div className="text-right">Overall</div>
+                <div className="text-right">Actions</div>
               </div>
 
-              {pagedCountries.map((c) => (
-                <div key={c.isoCode} className="p-4 hover:bg-[#F7F9F8] dark:hover:bg-[#232f44] transition-colors">
-                  <div className="grid grid-cols-1 lg:grid-cols-[minmax(180px,1.5fr)_repeat(3,minmax(120px,1fr))_minmax(220px,1.2fr)] gap-3 items-center">
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="px-1.5 py-0.5 rounded-[4px] bg-[#14213D] text-[#FFC629] text-[11px] font-extrabold">
-                          {c.isoCode}
-                        </span>
-                        <span className="font-extrabold text-base text-[#14213D] dark:text-white">{c.name}</span>
+              {pagedCountries.map((c, index) => {
+                const live = liveMap[c.slug];
+                const cells = buildRowCells(c, live);
+                const isLastRow = index === pagedCountries.length - 1;
+                return (
+                  <div
+                    key={c.isoCode}
+                    className="relative p-4 hover:bg-[#F7F9F8] dark:hover:bg-[#232f44] hover:z-20 focus-within:z-20 transition-colors"
+                  >
+                    <div className="grid grid-cols-1 lg:grid-cols-[minmax(190px,1.5fr)_repeat(4,minmax(100px,1fr))_minmax(130px,1fr)_minmax(195px,1.2fr)] gap-3 items-center">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="px-1.5 py-0.5 rounded-[4px] bg-[#14213D] text-[#FFC629] text-[11px] font-extrabold shrink-0">
+                            {c.isoCode}
+                          </span>
+                          <span className="font-extrabold text-sm text-[#14213D] dark:text-white truncate">
+                            {c.name}
+                          </span>
+                        </div>
+                        <div className="text-xs text-[#4A5568] dark:text-slate-400 mt-0.5 truncate">
+                          {c.stateCount} states · {c.currency || '—'} · +{c.phonecode || '—'}
+                          {live?.currentTempC !== null && live?.currentTempC !== undefined
+                            ? ` · ${Math.round(live.currentTempC)}°C ${live.currentWeatherLabel || ''}`
+                            : ''}
+                        </div>
                       </div>
-                      <div className="text-xs text-[#4A5568] dark:text-slate-400 mt-0.5">
-                        {c.stateCount} states/regions {c.currency ? `· ${c.currency}` : ''}
+
+                      <div>
+                        <div className="lg:hidden text-[10px] font-bold uppercase text-[#4A5568] mb-1">Weather</div>
+                        <BoardStatusCell level={cells.weather} info={cells.info.weather} dropUp={isLastRow} />
                       </div>
-                    </div>
+                      <div>
+                        <div className="lg:hidden text-[10px] font-bold uppercase text-[#4A5568] mb-1">Disasters</div>
+                        <BoardStatusCell level={cells.disasters} info={cells.info.disasters} dropUp={isLastRow} />
+                      </div>
+                      <div>
+                        <div className="lg:hidden text-[10px] font-bold uppercase text-[#4A5568] mb-1">Health</div>
+                        <BoardStatusCell level={cells.health} info={cells.info.health} dropUp={isLastRow} />
+                      </div>
+                      <div>
+                        <div className="lg:hidden text-[10px] font-bold uppercase text-[#4A5568] mb-1">Political</div>
+                        <BoardStatusCell level={cells.political} info={cells.info.political} dropUp={isLastRow} />
+                      </div>
+                      <div className="flex items-center lg:justify-end gap-2">
+                        <div className="flex-1 min-w-[88px]">
+                          <BoardStatusCell
+                            level={cells.overall}
+                            info={cells.info.overall}
+                            align="right"
+                            dropUp={isLastRow}
+                            badgeClass="w-full justify-center"
+                          />
+                        </div>
+                        {cells.overallScore !== null && (
+                          <span className="text-xs font-extrabold tabular-nums shrink-0">{cells.overallScore}/100</span>
+                        )}
+                      </div>
 
-                    <div>
-                      <div className="lg:hidden text-[10px] font-bold uppercase text-[#4A5568] mb-1">Political</div>
-                      <RiskBadge level={c.politicalLevel} size="sm" />
-                    </div>
-
-                    <div>
-                      <div className="lg:hidden text-[10px] font-bold uppercase text-[#4A5568] mb-1">Health</div>
-                      <RiskBadge level={c.healthLevel} size="sm" />
-                    </div>
-
-                    <div>
-                      <div className="lg:hidden text-[10px] font-bold uppercase text-[#4A5568] mb-1">Disasters</div>
-                      <RiskBadge level={c.disasterLevel} size="sm" />
-                    </div>
-
-                    <div className="flex flex-wrap lg:justify-end gap-2">
-                      <button
-                        type="button"
-                        onClick={() => openCountry(c.isoCode)}
-                        className="px-3 py-1.5 rounded-[4px] bg-[#FFC629] hover:bg-[#eab31c] text-[#14213D] border border-[#14213D] text-xs font-extrabold"
-                      >
-                        States &amp; Cities ({c.stateCount})
-                      </button>
-                      <Link
-                        to={buildDetailUrl(c)}
-                        className="px-3 py-1.5 rounded-[4px] border border-slate-300 dark:border-slate-600 hover:bg-[#EDF2F5] dark:hover:bg-slate-800 text-xs font-bold"
-                      >
-                        Full Live Report
-                      </Link>
+                      <div className="flex flex-wrap lg:justify-end gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => openCountry(c.isoCode)}
+                          className="px-2.5 py-1.5 rounded-[4px] bg-[#FFC629] hover:bg-[#eab31c] text-[#14213D] border border-[#14213D] text-xs font-extrabold"
+                        >
+                          States &amp; Cities ({c.stateCount})
+                        </button>
+                        <Link
+                          to={buildDetailUrl(c)}
+                          className="px-2.5 py-1.5 rounded-[4px] border border-slate-300 dark:border-slate-600 hover:bg-[#EDF2F5] dark:hover:bg-slate-800 text-xs font-bold"
+                        >
+                          Report
+                        </Link>
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
 
               <div className="px-4 py-3 bg-[#F7F9F8] dark:bg-[#151e2e] flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
                 <span>
@@ -429,15 +498,17 @@ export function WorldExplorerPage() {
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <div>
                     <div className="text-xs font-extrabold uppercase tracking-wider text-[#1D5FBF] dark:text-blue-400">
-                      {countryDetail.country.isoCode} · Country Live Snapshot
+                      {countryDetail.country.isoCode} · +{countryDetail.country.phonecode || '—'} ·{' '}
+                      {countryDetail.country.currency || '—'} · {countryDetail.country.timezone}
                     </div>
                     <h2 className="text-xl font-extrabold">{countryDetail.country.name}</h2>
                   </div>
-                  <div className="flex flex-wrap items-center gap-3">
-                    <RiskBadge level={countryDetail.snapshot.politicalLevel} size="sm" />
-                    <RiskBadge level={countryDetail.snapshot.healthLevel} size="sm" />
-                    <RiskBadge level={countryDetail.snapshot.disasterLevel} size="sm" />
+                  <div className="flex flex-wrap items-center gap-2">
                     <RiskBadge level={countryDetail.snapshot.weatherLevel} size="sm" />
+                    <RiskBadge level={countryDetail.snapshot.disasterLevel} size="sm" />
+                    <RiskBadge level={countryDetail.snapshot.healthLevel} size="sm" />
+                    <RiskBadge level={countryDetail.snapshot.politicalLevel} size="sm" />
+                    <RiskBadge level={countryDetail.snapshot.overallLevel} size="sm" />
                     <Link
                       to={buildDetailUrl(countryDetail.country)}
                       className="px-3 py-1.5 rounded-[4px] bg-[#FFC629] text-[#14213D] border border-[#14213D] text-xs font-extrabold"
@@ -497,53 +568,83 @@ export function WorldExplorerPage() {
                     </button>
                   </div>
 
-                  <div className="rounded-[4px] border-2 border-[#14213D] dark:border-slate-600 bg-white dark:bg-[#1a2333] divide-y divide-slate-200 dark:divide-slate-700">
-                    {pagedStates.map((s) => {
+                  <div className="rounded-[4px] border-2 border-[#14213D] dark:border-slate-600 bg-white dark:bg-[#1a2333] divide-y divide-slate-200 dark:divide-slate-700 overflow-visible">
+                    <div
+                      className="hidden lg:grid lg:grid-cols-[minmax(190px,1.5fr)_repeat(4,minmax(100px,1fr))_minmax(130px,1fr)_minmax(180px,1.1fr)] gap-3 px-4 py-2.5 bg-[#EDF2F5] dark:bg-[#232f44] text-[11px] font-extrabold uppercase tracking-wider"
+                      aria-hidden="true"
+                    >
+                      <div>State / Region</div>
+                      <div>Weather</div>
+                      <div>Disasters</div>
+                      <div>Health</div>
+                      <div>Political</div>
+                      <div className="text-right">Overall</div>
+                      <div className="text-right">Drill Down</div>
+                    </div>
+
+                    {pagedStates.map((s, index) => {
                       const live = liveMap[s.slug];
+                      const cells = buildRowCells(s, live);
+                      const isLastRow = index === pagedStates.length - 1;
                       return (
-                        <div key={s.stateCode} className="p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-                          <div>
-                            <div className="flex items-center gap-2">
-                              <span className="px-1.5 py-0.5 rounded-[4px] bg-[#14213D] text-[#FFC629] text-[11px] font-extrabold">
-                                {s.stateCode}
-                              </span>
-                              <span className="font-extrabold text-base">{s.name}</span>
-                              {live?.currentTempC !== null && live?.currentTempC !== undefined && (
-                                <span className="text-xs font-bold text-[#1D5FBF] dark:text-blue-400">
-                                  {Math.round(live.currentTempC)}°C · {live.currentWeatherLabel}
+                        <div
+                          key={s.stateCode}
+                          className="relative p-4 hover:bg-[#F7F9F8] dark:hover:bg-[#232f44] hover:z-20 focus-within:z-20 transition-colors"
+                        >
+                          <div className="grid grid-cols-1 lg:grid-cols-[minmax(190px,1.5fr)_repeat(4,minmax(100px,1fr))_minmax(130px,1fr)_minmax(180px,1.1fr)] gap-3 items-center">
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-2">
+                                <span className="px-1.5 py-0.5 rounded-[4px] bg-[#14213D] text-[#FFC629] text-[11px] font-extrabold shrink-0">
+                                  {s.stateCode}
+                                </span>
+                                <span className="font-extrabold text-sm truncate">{s.name}</span>
+                              </div>
+                              <div className="text-xs text-[#4A5568] dark:text-slate-400 mt-0.5 truncate">
+                                {s.cityCount} cities · {s.latitude.toFixed(2)}, {s.longitude.toFixed(2)}
+                                {live?.currentTempC !== null && live?.currentTempC !== undefined
+                                  ? ` · ${Math.round(live.currentTempC)}°C ${live.currentWeatherLabel || ''}`
+                                  : ''}
+                              </div>
+                            </div>
+
+                            <BoardStatusCell level={cells.weather} info={cells.info.weather} dropUp={isLastRow} />
+                            <BoardStatusCell level={cells.disasters} info={cells.info.disasters} dropUp={isLastRow} />
+                            <BoardStatusCell level={cells.health} info={cells.info.health} dropUp={isLastRow} />
+                            <BoardStatusCell level={cells.political} info={cells.info.political} dropUp={isLastRow} />
+
+                            <div className="flex items-center lg:justify-end gap-2">
+                              <div className="flex-1 min-w-[88px]">
+                                <BoardStatusCell
+                                  level={cells.overall}
+                                  info={cells.info.overall}
+                                  align="right"
+                                  dropUp={isLastRow}
+                                  badgeClass="w-full justify-center"
+                                />
+                              </div>
+                              {cells.overallScore !== null && (
+                                <span className="text-xs font-extrabold tabular-nums shrink-0">
+                                  {cells.overallScore}/100
                                 </span>
                               )}
                             </div>
-                            <div className="text-xs text-[#4A5568] dark:text-slate-400 mt-0.5">
-                              {s.cityCount} cities · {s.latitude.toFixed(2)}, {s.longitude.toFixed(2)}
-                            </div>
-                          </div>
 
-                          <div className="flex flex-wrap items-center gap-2">
-                            {live ? (
-                              <>
-                                <RiskBadge level={live.weatherLevel} size="sm" />
-                                <RiskBadge level={live.disasterLevel} size="sm" />
-                                <RiskBadge level={live.overallLevel} size="sm" />
-                                <span className="text-xs font-extrabold">{live.overallScore ?? '–'}/100</span>
-                              </>
-                            ) : (
-                              <span className="text-xs text-[#4A5568]">Evaluating live feeds...</span>
-                            )}
-                            <button
-                              type="button"
-                              onClick={() => openStateCities(selectedCountryIso, s.stateCode)}
-                              className="px-3 py-1.5 rounded-[4px] bg-[#FFC629] text-[#14213D] border border-[#14213D] text-xs font-extrabold"
-                            >
-                              Cities ({s.cityCount})
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => navigate(buildDetailUrl({ ...s, admin1: s.name }))}
-                              className="px-3 py-1.5 rounded-[4px] border border-slate-300 dark:border-slate-600 text-xs font-bold"
-                            >
-                              Dashboard
-                            </button>
+                            <div className="flex flex-wrap lg:justify-end gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => openStateCities(selectedCountryIso, s.stateCode)}
+                                className="px-2.5 py-1.5 rounded-[4px] bg-[#FFC629] text-[#14213D] border border-[#14213D] text-xs font-extrabold"
+                              >
+                                Cities ({s.cityCount})
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => navigate(buildDetailUrl({ ...s, admin1: s.name }))}
+                                className="px-2.5 py-1.5 rounded-[4px] border border-slate-300 dark:border-slate-600 text-xs font-bold"
+                              >
+                                Report
+                              </button>
+                            </div>
                           </div>
                         </div>
                       );
@@ -625,49 +726,77 @@ export function WorldExplorerPage() {
               Loading cities and fetching live Open-Meteo, USGS, WHO, GDACS, and State Dept risk levels...
             </div>
           ) : citiesData ? (
-            <div className="rounded-[4px] border-2 border-[#14213D] dark:border-slate-600 bg-white dark:bg-[#1a2333] divide-y divide-slate-200 dark:divide-slate-700">
+            <div className="rounded-[4px] border-2 border-[#14213D] dark:border-slate-600 bg-white dark:bg-[#1a2333] divide-y divide-slate-200 dark:divide-slate-700 overflow-visible">
+              <div
+                className="hidden lg:grid lg:grid-cols-[minmax(190px,1.5fr)_repeat(4,minmax(100px,1fr))_minmax(130px,1fr)_minmax(115px,0.7fr)] gap-3 px-4 py-2.5 bg-[#EDF2F5] dark:bg-[#232f44] text-[11px] font-extrabold uppercase tracking-wider"
+                aria-hidden="true"
+              >
+                <div>City / Coordinates</div>
+                <div>Weather</div>
+                <div>Disasters</div>
+                <div>Health</div>
+                <div>Political</div>
+                <div className="text-right">Overall</div>
+                <div className="text-right">Details</div>
+              </div>
+
               {citiesData.cities.length === 0 ? (
                 <div className="p-6 text-sm text-[#4A5568]">No cities matched your filter.</div>
               ) : (
-                citiesData.cities.map((c) => {
+                citiesData.cities.map((c, index) => {
                   const live = liveMap[c.slug];
+                  const cells = buildRowCells(c, live);
+                  const isLastRow = index === citiesData.cities.length - 1;
                   return (
-                    <div key={`${c.slug}-${c.latitude}`} className="p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <MapPin className="w-4 h-4 text-[#1D5FBF]" aria-hidden="true" />
-                          <span className="font-extrabold text-base">{c.name}</span>
-                          {live?.currentTempC !== null && live?.currentTempC !== undefined && (
-                            <span className="text-xs font-bold text-[#1D5FBF] dark:text-blue-400">
-                              {Math.round(live.currentTempC)}°C · {live.currentWeatherLabel}
+                    <div
+                      key={`${c.slug}-${c.latitude}`}
+                      className="relative p-4 hover:bg-[#F7F9F8] dark:hover:bg-[#232f44] hover:z-20 focus-within:z-20 transition-colors"
+                    >
+                      <div className="grid grid-cols-1 lg:grid-cols-[minmax(190px,1.5fr)_repeat(4,minmax(100px,1fr))_minmax(130px,1fr)_minmax(115px,0.7fr)] gap-3 items-center">
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2">
+                            <MapPin className="w-4 h-4 text-[#1D5FBF] shrink-0" aria-hidden="true" />
+                            <span className="font-extrabold text-sm truncate">{c.name}</span>
+                          </div>
+                          <div className="text-xs text-[#4A5568] dark:text-slate-400 mt-0.5 truncate">
+                            {c.admin1 ? `${c.admin1}, ` : ''}
+                            {c.countryName} · {c.latitude.toFixed(2)}, {c.longitude.toFixed(2)}
+                            {live?.currentTempC !== null && live?.currentTempC !== undefined
+                              ? ` · ${Math.round(live.currentTempC)}°C ${live.currentWeatherLabel || ''}`
+                              : ''}
+                          </div>
+                        </div>
+
+                        <BoardStatusCell level={cells.weather} info={cells.info.weather} dropUp={isLastRow} />
+                        <BoardStatusCell level={cells.disasters} info={cells.info.disasters} dropUp={isLastRow} />
+                        <BoardStatusCell level={cells.health} info={cells.info.health} dropUp={isLastRow} />
+                        <BoardStatusCell level={cells.political} info={cells.info.political} dropUp={isLastRow} />
+
+                        <div className="flex items-center lg:justify-end gap-2">
+                          <div className="flex-1 min-w-[88px]">
+                            <BoardStatusCell
+                              level={cells.overall}
+                              info={cells.info.overall}
+                              align="right"
+                              dropUp={isLastRow}
+                              badgeClass="w-full justify-center"
+                            />
+                          </div>
+                          {cells.overallScore !== null && (
+                            <span className="text-xs font-extrabold tabular-nums shrink-0">
+                              {cells.overallScore}/100
                             </span>
                           )}
                         </div>
-                        <div className="text-xs text-[#4A5568] dark:text-slate-400 mt-0.5">
-                          {c.admin1 ? `${c.admin1}, ` : ''}
-                          {c.countryName} · {c.latitude.toFixed(2)}, {c.longitude.toFixed(2)}
-                        </div>
-                      </div>
 
-                      <div className="flex flex-wrap items-center gap-2">
-                        {live ? (
-                          <>
-                            <RiskBadge level={live.weatherLevel} size="sm" />
-                            <RiskBadge level={live.disasterLevel} size="sm" />
-                            <RiskBadge level={live.healthLevel} size="sm" />
-                            <RiskBadge level={live.politicalLevel} size="sm" />
-                            <RiskBadge level={live.overallLevel} size="sm" />
-                            <span className="text-xs font-extrabold">{live.overallScore ?? '–'}/100</span>
-                          </>
-                        ) : (
-                          <span className="text-xs text-[#4A5568]">Evaluating live feeds...</span>
-                        )}
-                        <Link
-                          to={buildDetailUrl(c)}
-                          className="px-3 py-1.5 rounded-[4px] bg-[#FFC629] text-[#14213D] border border-[#14213D] text-xs font-extrabold"
-                        >
-                          Full Report
-                        </Link>
+                        <div className="flex lg:justify-end">
+                          <Link
+                            to={buildDetailUrl(c)}
+                            className="px-3 py-1.5 rounded-[4px] bg-[#FFC629] text-[#14213D] border border-[#14213D] text-xs font-extrabold"
+                          >
+                            Full Report
+                          </Link>
+                        </div>
                       </div>
                     </div>
                   );
