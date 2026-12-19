@@ -261,7 +261,11 @@ describe('Frontend Components & Landing Page', () => {
             safety: {
               emergencyContacts: { sourceName: 'JNTO', sourceUrl: 'https://travel.state.gov/', contacts: [{ label: 'Police', number: '110' }] },
               safetyChecklist: ['Save 110 and 119.'],
-              stateDeptCountryInfo: { safetyNotes: 'Standard precautions apply across transit hubs.' },
+              stateDeptCountryInfo: {
+                safetyNotes: 'Standard precautions apply across transit hubs.',
+                entryExit: 'Passport must be valid for duration of stay.',
+                localLaws: 'Zero-tolerance narcotics enforcement applies.',
+              },
             },
           }),
         };
@@ -281,6 +285,8 @@ describe('Frontend Components & Landing Page', () => {
     });
     expect(await screen.findByText(/hazard monitoring sector \(350 km\)/i)).toBeInTheDocument();
     expect(screen.getByText(/category scores & history/i)).toBeInTheDocument();
+    expect(screen.getByText(/political, legal & diplomatic advisory/i)).toBeInTheDocument();
+    expect(screen.getByText(/passport must be valid/i)).toBeInTheDocument();
     expect(screen.getByText(/standard precautions apply across transit hubs/i)).toBeInTheDocument();
   });
 

@@ -31,8 +31,13 @@ export function buildCellInfo(dest) {
       score: snap.politicalScore ?? byCat.POLITICAL?.score ?? null,
       reason:
         byCat.POLITICAL?.reason ||
-        dest?.politicalLabel ||
-        'Official government advisory data is not available yet.',
+        (dest?.politicalLabel
+          ? `${dest.politicalLabel}${
+              Array.isArray(dest.politicalIndicators) && dest.politicalIndicators.length > 0
+                ? ` [${dest.politicalIndicators.join(', ')}]`
+                : ''
+            }${dest.politicalSummary ? ` — ${dest.politicalSummary}` : ''}`
+          : 'Official government advisory data is not available yet.'),
       sourceName: byCat.POLITICAL?.sourceName || 'US Department of State Travel Advisories',
     },
     overall: {

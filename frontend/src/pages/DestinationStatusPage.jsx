@@ -356,6 +356,83 @@ export function DestinationStatusPage() {
         )}
       </section>
 
+      {/* Political, Legal & Diplomatic Advisory */}
+      {(snapshot.alerts?.some((a) => a.source === 'STATE_DEPT') || safety?.stateDeptCountryInfo) && (
+        <section className="space-y-4">
+          <h2 className="text-xl font-extrabold text-[#14213D] dark:text-white">
+            Political, Legal &amp; Diplomatic Advisory
+          </h2>
+          {(() => {
+            const stateDeptAlert = snapshot.alerts?.find((a) => a.source === 'STATE_DEPT');
+            const info = safety?.stateDeptCountryInfo || {};
+            return (
+              <div className="rounded-[4px] border-2 border-[#14213D] dark:border-slate-600 bg-white dark:bg-[#1a2333] p-5 space-y-4">
+                {stateDeptAlert && (
+                  <div className="space-y-2 border-b border-slate-200 dark:border-slate-700 pb-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <RiskBadge level={stateDeptAlert.severity} size="sm" />
+                        <span className="font-extrabold text-base">{stateDeptAlert.title}</span>
+                      </div>
+                      <span className="text-xs text-[#4A5568] dark:text-slate-400">
+                        Updated {new Date(stateDeptAlert.lastUpdatedAt).toLocaleDateString()}
+                      </span>
+                    </div>
+                    <p className="text-sm text-[#4A5568] dark:text-slate-300 leading-relaxed">
+                      {stateDeptAlert.summary}
+                    </p>
+                    <a
+                      href={stateDeptAlert.sourceUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 text-xs font-bold text-[#1D5FBF] dark:text-blue-400 hover:underline"
+                    >
+                      <span>Official US Department of State Advisory</span>
+                      <ExternalLink className="w-3 h-3" aria-hidden="true" />
+                    </a>
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs sm:text-sm text-[#4A5568] dark:text-slate-300">
+                  {info.destinationDescription && (
+                    <div className="space-y-1">
+                      <div className="font-extrabold uppercase tracking-wider text-xs text-[#14213D] dark:text-white">
+                        Geopolitical Overview
+                      </div>
+                      <p className="leading-relaxed">{info.destinationDescription}</p>
+                    </div>
+                  )}
+                  {info.entryExit && (
+                    <div className="space-y-1">
+                      <div className="font-extrabold uppercase tracking-wider text-xs text-[#14213D] dark:text-white">
+                        Entry, Exit &amp; Visa Rules
+                      </div>
+                      <p className="leading-relaxed">{info.entryExit}</p>
+                    </div>
+                  )}
+                  {info.localLaws && (
+                    <div className="space-y-1">
+                      <div className="font-extrabold uppercase tracking-wider text-xs text-[#14213D] dark:text-white">
+                        Local Laws &amp; Special Circumstances
+                      </div>
+                      <p className="leading-relaxed">{info.localLaws}</p>
+                    </div>
+                  )}
+                  {info.transportation && (
+                    <div className="space-y-1">
+                      <div className="font-extrabold uppercase tracking-wider text-xs text-[#14213D] dark:text-white">
+                        Transportation &amp; Transit Security
+                      </div>
+                      <p className="leading-relaxed">{info.transportation}</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })()}
+        </section>
+      )}
+
       {/* Emergency Contacts & Checklist */}
       {(safety?.emergencyContacts || safety?.stateDeptCountryInfo || (safety?.safetyChecklist || []).length > 0) && (
         <section className="grid grid-cols-1 md:grid-cols-2 gap-6">

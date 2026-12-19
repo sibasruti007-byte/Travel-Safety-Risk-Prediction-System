@@ -403,6 +403,14 @@ export function WorldExplorerPage() {
                             ? ` · ${Math.round(live.currentTempC)}°C ${live.currentWeatherLabel || ''}`
                             : ''}
                         </div>
+                        {c.politicalLabel && (
+                          <div className="text-[11px] font-semibold text-[#1D5FBF] dark:text-blue-400 mt-0.5 truncate">
+                            {c.politicalLabel}
+                            {Array.isArray(c.politicalIndicators) && c.politicalIndicators.length > 0
+                              ? ` · ${c.politicalIndicators.join(', ')}`
+                              : ''}
+                          </div>
+                        )}
                       </div>
 
                       <div>
@@ -518,10 +526,38 @@ export function WorldExplorerPage() {
                   </div>
                 </div>
 
-                {countryDetail.safety?.stateDeptCountryInfo?.safetyNotes && (
-                  <p className="text-xs text-[#4A5568] dark:text-slate-300 border-t border-slate-200 dark:border-slate-700 pt-3">
-                    <strong>US State Dept Brief:</strong> {countryDetail.safety.stateDeptCountryInfo.safetyNotes}
-                  </p>
+                {(countryDetail.snapshot?.alerts?.find((a) => a.source === 'STATE_DEPT') ||
+                  countryDetail.safety?.stateDeptCountryInfo) && (
+                  <div className="border-t border-slate-200 dark:border-slate-700 pt-3 grid grid-cols-1 md:grid-cols-2 gap-3 text-xs text-[#4A5568] dark:text-slate-300">
+                    {countryDetail.snapshot?.alerts?.find((a) => a.source === 'STATE_DEPT') && (
+                      <div className="md:col-span-2">
+                        <strong>
+                          {countryDetail.snapshot.alerts.find((a) => a.source === 'STATE_DEPT').title}:
+                        </strong>{' '}
+                        {countryDetail.snapshot.alerts.find((a) => a.source === 'STATE_DEPT').summary}
+                      </div>
+                    )}
+                    {countryDetail.safety?.stateDeptCountryInfo?.safetyNotes && (
+                      <div>
+                        <strong>Safety &amp; Security:</strong> {countryDetail.safety.stateDeptCountryInfo.safetyNotes}
+                      </div>
+                    )}
+                    {countryDetail.safety?.stateDeptCountryInfo?.localLaws && (
+                      <div>
+                        <strong>Local Laws:</strong> {countryDetail.safety.stateDeptCountryInfo.localLaws}
+                      </div>
+                    )}
+                    {countryDetail.safety?.stateDeptCountryInfo?.entryExit && (
+                      <div>
+                        <strong>Entry &amp; Exit:</strong> {countryDetail.safety.stateDeptCountryInfo.entryExit}
+                      </div>
+                    )}
+                    {countryDetail.safety?.stateDeptCountryInfo?.embassyInfo && (
+                      <div>
+                        <strong>Embassy / Consulate:</strong> {countryDetail.safety.stateDeptCountryInfo.embassyInfo}
+                      </div>
+                    )}
+                  </div>
                 )}
               </div>
 

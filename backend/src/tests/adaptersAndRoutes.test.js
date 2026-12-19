@@ -152,6 +152,8 @@ describe('Phase 2 Destinations & Live Adapters API', () => {
     const jp = countriesRes.body.countries.find((c) => c.isoCode === 'JP');
     expect(jp).toBeDefined();
     expect(jp.politicalLevel).toBe('LOW');
+    expect(jp.politicalSummary).toContain('Exercise normal precautions in Japan');
+    expect(Array.isArray(jp.politicalIndicators)).toBe(true);
 
     const statesRes = await request(app).get('/api/destinations/countries/IN/states');
     expect(statesRes.status).toBe(200);

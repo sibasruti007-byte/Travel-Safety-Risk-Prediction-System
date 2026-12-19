@@ -143,7 +143,15 @@ export function computeDestinationRisk({
     'POLITICAL',
     'US Department of State Travel Advisories',
     'https://travel.state.gov/content/travel/en/traveladvisories/traveladvisories.html',
-    (r) => r.metrics?.advisoryLabel || 'Official travel advisory evaluated'
+    (r) => {
+      const base = r.metrics?.advisoryLabel || r.metrics?.reason || 'Official travel advisory evaluated';
+      const tags =
+        Array.isArray(r.metrics?.riskIndicators) && r.metrics.riskIndicators.length > 0
+          ? ` [${r.metrics.riskIndicators.join(', ')}]`
+          : '';
+      const excerpt = r.metrics?.advisorySummary ? ` — ${r.metrics.advisorySummary}` : '';
+      return `${base}${tags}${excerpt}`;
+    }
   );
 
   const categories = {

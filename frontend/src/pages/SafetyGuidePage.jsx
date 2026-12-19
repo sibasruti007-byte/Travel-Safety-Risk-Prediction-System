@@ -98,6 +98,12 @@ export function SafetyGuidePage() {
               </p>
             )}
 
+            {detail.safety?.stateDeptCountryInfo?.embassyInfo && (
+              <p className="text-xs text-[#4A5568] dark:text-slate-300 leading-relaxed">
+                <strong>Embassy &amp; Consulates:</strong> {detail.safety.stateDeptCountryInfo.embassyInfo}
+              </p>
+            )}
+
             {detail.safety?.emergencyContacts?.sourceUrl && (
               <a
                 href={detail.safety.emergencyContacts.sourceUrl}
@@ -126,6 +132,18 @@ export function SafetyGuidePage() {
             {detail.safety?.stateDeptCountryInfo?.healthNotes && (
               <p className="text-xs text-[#4A5568] dark:text-slate-300 leading-relaxed">
                 <strong>Health &amp; Medical Brief:</strong> {detail.safety.stateDeptCountryInfo.healthNotes}
+              </p>
+            )}
+
+            {detail.safety?.stateDeptCountryInfo?.entryExit && (
+              <p className="text-xs text-[#4A5568] dark:text-slate-300 leading-relaxed">
+                <strong>Entry &amp; Exit Rules:</strong> {detail.safety.stateDeptCountryInfo.entryExit}
+              </p>
+            )}
+
+            {detail.safety?.stateDeptCountryInfo?.localLaws && (
+              <p className="text-xs text-[#4A5568] dark:text-slate-300 leading-relaxed">
+                <strong>Local Laws &amp; Circumstances:</strong> {detail.safety.stateDeptCountryInfo.localLaws}
               </p>
             )}
 
