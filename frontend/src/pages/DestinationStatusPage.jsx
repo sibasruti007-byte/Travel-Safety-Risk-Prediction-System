@@ -111,7 +111,15 @@ export function DestinationStatusPage() {
               <span>{destination.timezone}</span>
             </div>
             <h1 className="text-3xl font-extrabold text-[#14213D] dark:text-white">
-              {destination.name}, {destination.countryName}
+              {destination.name}
+              {destination.admin1 &&
+              destination.admin1.toLowerCase() !== destination.name.toLowerCase()
+                ? `, ${destination.admin1}`
+                : ''}
+              {destination.countryName &&
+              destination.countryName.toLowerCase() !== destination.name.toLowerCase()
+                ? `, ${destination.countryName}`
+                : ''}
             </h1>
           </div>
 

@@ -55,6 +55,8 @@ export function SearchPage() {
       lat: String(item.latitude),
       lon: String(item.longitude),
     });
+    if (item.admin1) params.set('admin1', item.admin1);
+    if (item.timezone) params.set('tz', item.timezone);
     navigate(`/destinations/${item.slug}?${params.toString()}`);
   };
 
@@ -62,9 +64,14 @@ export function SearchPage() {
     <div className="max-w-4xl mx-auto px-4 sm:px-6 py-10 space-y-6">
       <div className="border-l-4 border-[#FFC629] pl-3 space-y-1">
         <h1 className="text-3xl font-extrabold text-[#14213D] dark:text-white">Search destinations</h1>
-        <p className="text-sm text-[#4A5568] dark:text-slate-300">
-          Look up any city or country to inspect live weather, disasters, health notices, and government advisories.
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-[#4A5568] dark:text-slate-300">
+            Look up any country, state, or city to inspect live weather, disasters, health notices, and government advisories.
+          </p>
+          <Link to="/explore" className="text-xs font-extrabold uppercase tracking-wider text-[#1D5FBF] dark:text-blue-400 hover:underline">
+            Browse all 250 countries, states &amp; cities
+          </Link>
+        </div>
       </div>
 
       <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row gap-2.5">
@@ -111,11 +118,23 @@ export function SearchPage() {
               className="w-full px-4 py-3.5 text-left hover:bg-[#EDF2F5] dark:hover:bg-[#232f44] flex items-center justify-between gap-4"
             >
               <div>
-                <div className="font-bold text-base text-[#14213D] dark:text-white">
-                  {item.name}, {item.countryName}
+                <div className="flex items-center gap-2 font-bold text-base text-[#14213D] dark:text-white">
+                  <span>
+                    {item.name}
+                    {item.admin1 && item.admin1.toLowerCase() !== item.name.toLowerCase()
+                      ? `, ${item.admin1}`
+                      : ''}
+                    {item.countryName && item.countryName.toLowerCase() !== item.name.toLowerCase()
+                      ? `, ${item.countryName}`
+                      : ''}
+                  </span>
+                  {item.kind && (
+                    <span className="px-1.5 py-0.5 rounded-[4px] border border-slate-300 dark:border-slate-600 text-[10px] font-extrabold uppercase tracking-wider">
+                      {item.kind}
+                    </span>
+                  )}
                 </div>
                 <div className="text-xs text-[#4A5568] dark:text-slate-400">
-                  {item.admin1 ? `${item.admin1} · ` : ''}
                   {item.latitude.toFixed(2)}, {item.longitude.toFixed(2)}
                 </div>
               </div>

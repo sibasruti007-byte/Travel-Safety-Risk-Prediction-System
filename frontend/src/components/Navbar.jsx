@@ -5,6 +5,7 @@ import {
   CalendarClock,
   Compass,
   Flag,
+  Globe2,
   LayoutDashboard,
   LifeBuoy,
   LogIn,
@@ -100,6 +101,9 @@ export function Navbar() {
           </a>
           <Link to="/search" className="hover:text-[#1D5FBF] dark:hover:text-blue-400 transition-colors">
             Search
+          </Link>
+          <Link to="/explore" className="hover:text-[#1D5FBF] dark:hover:text-blue-400 transition-colors">
+            World
           </Link>
           <Link to="/safety" className="hover:text-[#1D5FBF] dark:hover:text-blue-400 transition-colors">
             Safety guide
@@ -220,7 +224,7 @@ export function Navbar() {
                   <span>Inbox</span>
                 </Link>
                 <Link
-                  to={user ? '/dashboard' : '/destinations/tokyo-japan'}
+                  to={user ? '/dashboard' : '/explore'}
                   onClick={() => setActivePopover(null)}
                   className="p-2.5 rounded-[4px] hover:bg-[#EDF2F5] dark:hover:bg-[#232f44] flex flex-col items-center gap-1.5"
                 >
@@ -231,8 +235,8 @@ export function Navbar() {
                     </>
                   ) : (
                     <>
-                      <Compass className="w-4 h-4 text-[#1D5FBF] dark:text-blue-400" aria-hidden="true" />
-                      <span>Tokyo</span>
+                      <Globe2 className="w-4 h-4 text-[#1D5FBF] dark:text-blue-400" aria-hidden="true" />
+                      <span>World</span>
                     </>
                   )}
                 </Link>
@@ -385,6 +389,13 @@ export function Navbar() {
             className="block py-1.5 text-sm font-semibold text-[#14213D] dark:text-slate-200"
           >
             Search destinations
+          </Link>
+          <Link
+            to="/explore"
+            onClick={() => setMenuOpen(false)}
+            className="block py-1.5 text-sm font-semibold text-[#14213D] dark:text-slate-200"
+          >
+            World directory (Countries, States & Cities)
           </Link>
           <Link
             to="/safety"

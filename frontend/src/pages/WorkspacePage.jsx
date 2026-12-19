@@ -4,6 +4,7 @@ import {
   Bell,
   CalendarClock,
   Flag,
+  Globe2,
   LifeBuoy,
   Search,
   ShieldAlert,
@@ -81,6 +82,13 @@ export function WorkspacePage({ section = 'Traveler Workspace' }) {
       description: 'Verified emergency telephone numbers and preparation checklists by hub.',
       meta: '6 global hubs',
       icon: LifeBuoy,
+    },
+    {
+      to: '/explore',
+      title: 'World Risk Directory',
+      description: 'Browse all 250 countries, every state/region, and cities with live feed checks.',
+      meta: 'Global index',
+      icon: Globe2,
     },
     {
       to: '/search',

@@ -380,9 +380,21 @@ export function createSyncService({ db, config, fetchImpl = fetch }) {
     };
   }
 
+  async function getGlobalFeedsSnapshot() {
+    const [gdacsGlobal, stateDeptGlobal, whoGlobal] = await Promise.all([
+      getGlobalFeed('GDACS', FEED_TTL_MS.GDACS, () => fetchGdacsGlobalEvents({ fetchImpl })),
+      getGlobalFeed('STATE_DEPT', FEED_TTL_MS.STATE_DEPT, () =>
+        fetchStateDeptAdvisoriesGlobal({ fetchImpl })
+      ),
+      getGlobalFeed('WHO_DON', FEED_TTL_MS.WHO_DON, () => fetchWhoDonGlobal({ fetchImpl })),
+    ]);
+    return { gdacsGlobal, stateDeptGlobal, whoGlobal };
+  }
+
   return {
     memoryCache,
     evaluateAndCacheDestination,
     getSafetyDetails,
+    getGlobalFeedsSnapshot,
   };
 }

@@ -363,6 +363,8 @@ export function LandingPage() {
       lat: String(item.latitude),
       lon: String(item.longitude),
     });
+    if (item.admin1) params.set('admin1', item.admin1);
+    if (item.timezone) params.set('tz', item.timezone);
     navigate(`/destinations/${item.slug}?${params.toString()}`);
   };
 
@@ -502,8 +504,7 @@ export function LandingPage() {
                               <span className="px-1.5 py-0.5 rounded-[4px] bg-[#14213D] text-[#FFC629] text-xs font-extrabold tracking-wider shrink-0">
                                 {row.code}
                               </span>
-                              {/* Right column: Departure Board */}
-          <div className="min-w-0">
+                              <div className="min-w-0">
                                 <div className="font-bold text-base text-[#14213D] dark:text-white truncate">
                                   {row.name}
                                 </div>
@@ -562,6 +563,17 @@ export function LandingPage() {
                   );
                 })}
               </div>
+            </div>
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[4px] border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#1a2333] px-4 py-3 text-sm">
+              <span className="font-semibold text-[#4A5568] dark:text-slate-300">
+                Looking for another country, state, or city?
+              </span>
+              <Link
+                to="/explore"
+                className="px-4 py-2 rounded-[4px] bg-[#1D5FBF] hover:bg-[#174d9c] text-white font-bold text-xs uppercase tracking-wider"
+              >
+                Explore all 250 countries, states &amp; cities
+              </Link>
             </div>
           </div>
         </div>

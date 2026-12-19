@@ -37,7 +37,7 @@ const WMO_LABELS = {
   99: 'Thunderstorm with heavy hail',
 };
 
-export async function searchLocations(query, { count = 8, fetchImpl = fetch } = {}) {
+export async function searchLocations(query, { count = 15, fetchImpl = fetch } = {}) {
   const trimmed = String(query || '').trim();
   if (trimmed.length < 2) return [];
 
@@ -54,6 +54,8 @@ export async function searchLocations(query, { count = 8, fetchImpl = fetch } = 
     longitude: item.longitude,
     timezone: item.timezone || 'UTC',
     admin1: item.admin1 || null,
+    featureCode: item.feature_code || null,
+    population: item.population || 0,
   }));
 }
 

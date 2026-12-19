@@ -10,6 +10,7 @@ import { LandingPage } from '../pages/LandingPage.jsx';
 import { LoginPage } from '../pages/LoginPage.jsx';
 import { ReportIssuePage } from '../pages/ReportIssuePage.jsx';
 import { SafetyGuidePage } from '../pages/SafetyGuidePage.jsx';
+import { WorldExplorerPage } from '../pages/WorldExplorerPage.jsx';
 
 describe('Frontend Components & Landing Page', () => {
   beforeEach(() => {
@@ -281,5 +282,107 @@ describe('Frontend Components & Landing Page', () => {
     expect(await screen.findByText(/hazard monitoring sector \(350 km\)/i)).toBeInTheDocument();
     expect(screen.getByText(/category scores & history/i)).toBeInTheDocument();
     expect(screen.getByText(/standard precautions apply across transit hubs/i)).toBeInTheDocument();
+  });
+
+  it('renders WorldExplorerPage and drills down from country to states and cities', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url, init) => {
+        const target = String(url);
+        if (target.endsWith('/api/destinations/countries')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              summary: {
+                totalCountries: 250,
+                highCount: 1,
+                activeHealthOutbreakCountries: 0,
+                activeDisasterCountries: 0,
+              },
+              countries: [
+                {
+                  isoCode: 'IN',
+                  name: 'India',
+                  slug: 'india-india',
+                  latitude: 20,
+                  longitude: 77,
+                  currency: 'INR',
+                  stateCount: 36,
+                  globalLevel: 'MODERATE',
+                  politicalLevel: 'MODERATE',
+                  healthLevel: 'LOW',
+                  disasterLevel: 'LOW',
+                },
+              ],
+            }),
+          };
+        }
+        if (target.includes('/api/destinations/countries/IN/states')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              country: { isoCode: 'IN', name: 'India', slug: 'india-india', countryName: 'India', latitude: 20, longitude: 77 },
+              snapshot: { politicalLevel: 'MODERATE', healthLevel: 'LOW', disasterLevel: 'LOW', weatherLevel: 'LOW' },
+              safety: { stateDeptCountryInfo: { safetyNotes: 'Review regional advisories.' } },
+              states: [
+                {
+                  stateCode: 'MH',
+                  name: 'Maharashtra',
+                  countryCode: 'IN',
+                  countryName: 'India',
+                  latitude: 19.75,
+                  longitude: 75.71,
+                  cityCount: 574,
+                  slug: 'maharashtra-india',
+                },
+              ],
+              directCityCount: 0,
+            }),
+          };
+        }
+        if (target.includes('/api/destinations/batch-evaluate') && init?.method === 'POST') {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              results: [
+                {
+                  slug: 'maharashtra-india',
+                  weatherLevel: 'LOW',
+                  disasterLevel: 'LOW',
+                  healthLevel: 'LOW',
+                  politicalLevel: 'MODERATE',
+                  overallLevel: 'LOW',
+                  overallScore: 28,
+                  currentTempC: 29,
+                  currentWeatherLabel: 'Clear sky',
+                },
+              ],
+            }),
+          };
+        }
+        return { ok: false, status: 404, json: async () => ({}) };
+      })
+    );
+
+    render(
+      <MemoryRouter initialEntries={['/explore']}>
+        <Routes>
+          <Route path="/explore" element={<WorldExplorerPage />} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('India')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /states & cities \(36\)/i }));
+    await waitFor(() => {
+      expect(screen.getByText('Maharashtra')).toBeInTheDocument();
+    });
+    expect(await screen.findByText(/29°C/i)).toBeInTheDocument();
   });
 });

@@ -142,4 +142,44 @@ describe('Phase 2 Destinations & Live Adapters API', () => {
     expect(res.body.results[0].name).toBe('Tokyo');
     expect(res.body.results[0].isoCode).toBe('JP');
   });
+
+  it('serves live world directory for all countries, states, cities, and batch evaluation', async () => {
+    const app = createApp({ config: testConfig, fetchImpl: createMockFetch() });
+
+    const countriesRes = await request(app).get('/api/destinations/countries');
+    expect(countriesRes.status).toBe(200);
+    expect(countriesRes.body.summary.totalCountries).toBeGreaterThanOrEqual(240);
+    const jp = countriesRes.body.countries.find((c) => c.isoCode === 'JP');
+    expect(jp).toBeDefined();
+    expect(jp.politicalLevel).toBe('LOW');
+
+    const statesRes = await request(app).get('/api/destinations/countries/IN/states');
+    expect(statesRes.status).toBe(200);
+    expect(statesRes.body.country.name).toBe('India');
+    expect(statesRes.body.states.length).toBeGreaterThan(25);
+
+    const citiesRes = await request(app).get('/api/destinations/countries/IN/states/MH/cities?limit=12');
+    expect(citiesRes.status).toBe(200);
+    expect(citiesRes.body.cities).toHaveLength(12);
+    expect(citiesRes.body.totalCities).toBeGreaterThan(100);
+
+    const batchRes = await request(app)
+      .post('/api/destinations/batch-evaluate')
+      .send({
+        items: citiesRes.body.cities.slice(0, 2).map((c) => ({
+          slug: c.slug,
+          name: c.name,
+          admin1: c.admin1,
+          countryName: c.countryName,
+          isoCode: c.countryCode,
+          latitude: c.latitude,
+          longitude: c.longitude,
+          timezone: c.timezone,
+        })),
+      });
+    expect(batchRes.status).toBe(200);
+    expect(batchRes.body.results).toHaveLength(2);
+    expect(batchRes.body.results[0].weatherLevel).toBe('LOW');
+    expect(batchRes.body.results[0].currentTempC).toBe(14);
+  });
 });

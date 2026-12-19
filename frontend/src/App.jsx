@@ -18,6 +18,7 @@ import { ResetPasswordPage } from './pages/ResetPasswordPage.jsx';
 import { SafetyGuidePage } from './pages/SafetyGuidePage.jsx';
 import { SearchPage } from './pages/SearchPage.jsx';
 import { TripsPage } from './pages/TripsPage.jsx';
+import { WorldExplorerPage } from './pages/WorldExplorerPage.jsx';
 import { WorkspacePage } from './pages/WorkspacePage.jsx';
 
 export function AppRoutes() {
@@ -28,6 +29,7 @@ export function AppRoutes() {
         <Routes>
           <Route path="/" element={<LandingPage />} />
           <Route path="/search" element={<SearchPage />} />
+          <Route path="/explore" element={<WorldExplorerPage />} />
           <Route path="/destinations/:slug" element={<DestinationStatusPage />} />
           <Route path="/safety" element={<SafetyGuidePage />} />
           <Route path="/report" element={<ReportIssuePage />} />
